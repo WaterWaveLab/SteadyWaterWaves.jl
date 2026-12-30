@@ -1,0 +1,113 @@
+[
+  {
+    "key": "steady-conformal",
+    "name": "Conformal periodic gravity waves",
+    "equation": "(b_B-2y)(A^2+y_{\\theta}^2)=e^2,\\quad A=\\frac{\\partial \\xi}{\\partial \\theta}",
+    "symbols": [
+      ["θ", "Angular position on the surface, measured from the crest", "rad"],
+      ["ξ", "Physical phase along the wave", "rad"],
+      ["y", "Surface elevation multiplied by wavenumber", "1"],
+      ["A", "Horizontal stretch from conformal angle to physical phase", "1"],
+      ["b_B", "Twice the mean-level Bernoulli constant in units of ``g/k``", "1"],
+      ["e", "Intrinsic speed ``c_e`` in units of ``\\sqrt{g/k}``", "1"]
+    ],
+    "describes": "A conformal map straightens the bed and surface. The displayed Bernoulli condition relates the speed to the local stretch of the map. The physical mean of the elevation vanishes, so the angular average of ``y A`` must vanish too.",
+    "assumes": "The fluid is homogeneous, incompressible, inviscid and irrotational. The bed is horizontal or infinitely deep. Surface pressure is constant and surface tension vanishes. Each wavelength contains one smooth symmetric crest with positive relative speed.",
+    "suits": "Use a conformal map to resolve a sharp crest or follow a family through a maximum of the speed. The change of angle in [Lushnikov2017](@cite) places more points near the crest. A vanishing crest speed in the moving frame marks the singular limit.",
+    "conserves": "The discharge and Bernoulli constant are uniform in the moving frame. Along the deep-water branch at fixed wavelength and zero Eulerian current, the variation formula of [Longuet-Higgins1975](@cite) gives ``dE=c_e\\,dI`` for energy and impulse. The two maxima coincide for positive intrinsic speed. On the three computed branches they precede the first speed maximum.",
+    "solutions": "The flat limit gives ``e^2=\\tanh(kd)``. Compare steep regular waves with the integral properties in [Cokelet1977](@cite) and the limiting heights in [Williams1981](@cite).",
+    "source": "The deep-water equation of [Babenko1987a](@cite) leads to the formulation at arbitrary depth in [Clamond2018b](@cite). The latter explains how to recover the physical mean level.",
+    "use": "Run `using SteadyWaterWaves` and `w = ssgw(Inf, 0.2)` with unit wavenumber, gravity and density. Check `w.mean_fluid_speed` against 1.020203 to six decimals. Use `periodic_wave` for dimensional data and `solve(problem(w))` to repeat a calculation. Follow a family with `trace_branch` and check a selected wave at higher precision with `refine_precision`.",
+    "covers": ["ssgw", "solve", "periodic_wave", "trace_branch"]
+  },
+  {
+    "key": "steady-fourier",
+    "name": "Fourier stream-function waves with a uniform current",
+    "equation": "\\psi(x,\\eta)=0,\\quad \\frac{\\psi_x^2+\\psi_z^2}{2}+g\\eta=r\\quad (z=\\eta)",
+    "symbols": [
+      ["x", "Horizontal position at a fixed time", "m"],
+      ["z", "Vertical position measured upwards from still water", "m"],
+      ["η", "Free-surface elevation above still water", "m"],
+      ["ψ", "Moving-frame stream function with zero value on the surface", "m²/s"],
+      ["g", "Gravitational acceleration", "m/s²"],
+      ["r", "Bernoulli constant referred to still water", "m²/s²"]
+    ],
+    "describes": "A harmonic stream function satisfies the flat-bed condition mode by mode. Surface elevations and Fourier coefficients are chosen together so the surface is a streamline at atmospheric pressure. A prescribed period also requires solving for the wavelength.",
+    "assumes": "The wave travels over a uniform current in an irrotational fluid of constant density. Specify either the Eulerian mean current or the mass-transport current. The two can differ even when one vanishes.",
+    "suits": "Choose this formulation when a wave gauge supplies the period and a current measurement fixes the frame. An opposing current can admit two wavelengths. Check the selected root and the fundamental period. The example in [Fenton2015](@cite) shows how three shorter waves can fit in the same interval.",
+    "conserves": "The bed value of the stream function equals the moving discharge ``Q`` at finite depth. At finite depth a zero transport current makes the laboratory impulse vanish. The reported radiation stress excludes the hydrostatic thrust of the still column.",
+    "solutions": "A uniform stream under a flat surface satisfies both boundary conditions exactly. For a wave of finite height, refine the harmonic expansion and compare the surface and discharge with a conformal solution at the same wavelength and current.",
+    "source": "The Fourier approximation of [Rienecker1981](@cite) uses the current constraints developed further in [Fenton1988](@cite). The harmonic representation appears in the chapter Numerical Methods for Nonlinear Waves by [Fenton1999a](@cite). The program notes [Fenton2015](@cite) list the nineteen global quantities in Table 7-1.",
+    "use": "Run `w = fourier_wave(height=0.3, depth=1.0, period=10.0, gravity=1.0, density=1.0, current=0.0, current_type=:stokes)`. Check that `invariants(w).impulse` vanishes and that `conformal_diagnostics(w).c_s` agrees with `w.speed`. The wavenumber is about 0.657278 per metre.",
+    "covers": ["fourier_wave", "invariants", "conformal_diagnostics"]
+  },
+  {
+    "key": "steady-stokes",
+    "name": "Fifth-order Stokes waves at finite and infinite depth",
+    "equation": "\\frac{c_e}{\\sqrt{g/k}}\\approx C_0+C_2ε^2+C_4ε^4,\\quad ε=\\frac{kH_w}{2}",
+    "symbols": [
+      ["c_e", "Phase speed relative to the Eulerian current", "m/s"],
+      ["g", "Gravitational acceleration", "m/s²"],
+      ["k", "Wavenumber ``k=2\\pi/\\lambda``", "rad/m"],
+      ["H_w", "Vertical distance from trough to crest", "m"],
+      ["ε", "Steepness based on the full wave height", "1"],
+      ["C_j", "Speed coefficient of degree ``j`` at fixed relative depth", "1"]
+    ],
+    "describes": "Successive harmonics sharpen the crest and flatten the trough of a sinusoidal wave. The surface expansion goes through fifth order. The speed contains only even powers of steepness, so its last retained term has degree four.",
+    "assumes": "The wave is periodic, irrotational and of small steepness. Expansion at fixed relative depth loses accuracy in long shallow waves. The height fixes the sum of the odd surface harmonics.",
+    "suits": "Use this series for a quick prediction in intermediate or deep water. The strict check requires ``\\mathrm{SU}\\leqslant 1/2``. Compare successive orders and check the height against the estimated limit, since small ``\\mathrm{SU}`` alone allows steep waves in deep water.",
+    "conserves": "The discharge and Bernoulli constant are independent of position through the retained order. A direct evaluation of the surface conditions measures the error from discarded orders.",
+    "solutions": "The speed scale is the deep-water linear speed. The leading speed coefficient is ``C_0=\\sqrt{\\tanh(kd)}``. In deep water the quadratic and quartic coefficients are one half and one eighth when wave height sets the amplitude.",
+    "source": "The expansion of [Stokes1847](@cite) takes wave height as its parameter in the formulation of [Fenton1985](@cite). Using the first potential harmonic as in [Zhao2022](@cite) changes the quartic speed coefficient through the cubic amplitude correction.",
+    "use": "Run `w = stokes_series(height=0.2, depth=1.0, wavelength=2π, gravity = 1.0, density = 1.0, order=5)` and check `coefficients(w).epsilon` against 0.1. Evaluate `stokes_ursell(0.2, 2π, 1.0)` before increasing the wavelength. Compare the two deep-water coefficients with `stokes_zhao_conversion(Inf)`.",
+    "covers": ["stokes_series", "stokes_zhao_conversion", "stokes_ursell"]
+  },
+  {
+    "key": "steady-cnoidal",
+    "name": "Fifth-order cnoidal waves with the full elliptic parameter",
+    "equation": "d+\\eta\\approx h+H_w\\,\\mathrm{cn}^2\\left(\\frac{2K_m X}{\\lambda},m\\right),\\quad m_1=1-m=\\exp(-b)",
+    "symbols": [
+      ["d", "Still-water depth", "m"],
+      ["η", "Free-surface elevation above still water", "m"],
+      ["h", "Water depth below the trough", "m"],
+      ["H_w", "Crest-to-trough height", "m"],
+      ["X", "Horizontal distance from the moving crest", "m"],
+      ["λ", "Wavelength", "m"],
+      ["K_m", "Complete elliptic integral of the first kind at parameter ``m``", "1"],
+      ["m", "Elliptic parameter, the square of the modulus", "1"],
+      ["m₁", "Complementary parameter", "1"],
+      ["b", "Negative natural logarithm of the complement", "1"]
+    ],
+    "describes": "A long periodic wave has a narrow crest and an extended trough. The displayed leading profile uses the squared Jacobi cosine. Higher powers correct the shape while preserving the height. Retaining the logarithm of the complement resolves the spacing of crests even when the parameter rounds to one.",
+    "assumes": "The water has finite depth and the flow is irrotational. The strict checks require ``\\mathrm{SU}\\geqslant 1/2``, ``m\\geqslant 0.9`` and ``H_w/d\\leqslant 0.6``. These bounds screen the inputs and give no error estimate.",
+    "suits": "Choose this expansion for long waves with well separated crests. Compare the requested wavelength with the period in space reconstructed from the trough depth and inverse width. Truncation can make these lengths differ even after the wavelength equation has converged.",
+    "conserves": "The theory fixes discharge and Bernoulli head order by order. Compare the resulting fluxes with those of a fully nonlinear wave before using them for loads.",
+    "solutions": "The squared Jacobi cosine approaches a squared hyperbolic secant at fixed elliptic argument as the parameter tends to one. The limiting profile represents an isolated pulse in long-wave theory.",
+    "source": "The squared Jacobi cosine profile and the name of the wave go back to [Korteweg1895](@cite). The high-order theory of [Fenton1979](@cite) is discussed in the review [Fenton1990](@cite) and extended to accelerated sums in the chapter The Cnoidal Theory of Water Waves by [Fenton1999b](@cite). The treatment of elliptic functions in [Fenton1982a](@cite) addresses the solitary limit.",
+    "use": "Run `w = cnoidal_wave(height=0.25, depth=1.0, wavelength=50.0, gravity = 1.0, density = 1.0, order=5)` and `b = coefficients(w).log_m1`. Set `a = elliptic_integrals(log_m1=b)` and check that `jacobi_elliptic(a.K; log_m1=b).cn` is near zero at the trough. With `r = coefficients(w)`, compare `2*r.K*r.h/r.alpha` with `w.wavelength`.",
+    "covers": ["cnoidal_wave", "elliptic_integrals", "jacobi_elliptic"]
+  },
+  {
+    "key": "steady-kinematics",
+    "name": "Subsurface motion, streamlines and Stokes drift",
+    "equation": "T_L=\\frac{\\lambda J_m}{c_e},\\quad u_L=c-\\frac{\\lambda}{T_L},\\quad u_D=u_L-U",
+    "symbols": [
+      ["T_L", "Time for a particle to pass one wavelength relative to the crest", "s"],
+      ["λ", "Wavelength", "m"],
+      ["J_m", "Angular mean ⟪J⟫ of the conformal Jacobian on a streamline", "1"],
+      ["c_e", "Intrinsic phase speed relative to the Eulerian current", "m/s"],
+      ["c", "Signed wave speed in the laboratory", "m/s"],
+      ["U", "Eulerian mean current", "m/s"],
+      ["u_L", "Mean horizontal particle velocity in the laboratory", "m/s"],
+      ["u_D", "Stokes drift relative to the Eulerian current", "m/s"]
+    ],
+    "describes": "A streamline is stationary in the moving frame. A particle travels backwards along it relative to the crest. In the laboratory its displacement during one passage is ``cT_L-\\lambda``. A return current can reverse the displacement at depth while the drift relative to that current remains positive.",
+    "assumes": "The passage formula uses the conformal map of a regular irrotational wave. Evaluate fields between the bed and the instantaneous surface. The vertical coordinate points upwards from still water. The call `conformal_map(w, 0, 0)` gives the crest position.",
+    "suits": "Use `sample_uniform` and `surface_velocity` at the surface, `bulk_fields` for a submerged instrument and `particle_trajectory` for a drifting marker. The long-wave scaling in [Ursell1953](@cite) and the screening estimates in [Fenton2015](@cite) help choose a wave theory. Check the Stokes–Ursell number and the fraction of limiting height with `regime_diagnostics`.",
+    "conserves": "In steady Euler flow the moving stream function is constant along particle paths. At the surface this function and gauge pressure vanish, and dynamic pressure equals ``\\rho g\\eta``. These identities hold to truncation order for the Stokes and cnoidal series.",
+    "solutions": "A flat uniform stream has zero drift relative to its current. For a surface particle, `particle_trajectory` uses the exact streamline clock of the represented wave with `ConformalSolver`. For Fourier, Stokes and cnoidal waves it integrates adaptively while keeping the particle on the computed surface. For a periodic wave compare `stokes_drift(w).passage_period` with the period observed by a fixed gauge.",
+    "source": "The map and velocity field follow [Clamond2018b](@cite). For passage time and drift see [Clamond2007a](@cite). Related integral relations appear in [Williams1981](@cite) and [Clamond2018a](@cite).",
+    "use": "Run `w = ssgw(Inf, 0.2)` and `f = bulk_fields(w, 0.0, -0.5)`. Check `f.velocity[1]` against 0.119174 and `f.gauge_pressure` against 0.614480 to six decimals. Compare `w.height` with `limiting_height(w.wavelength, w.depth)` or use `limiting_height_ratio(Inf)` for dimensionless limits.",
+    "covers": ["conformal_map", "sample_uniform", "surface_velocity", "bulk_fields", "streamline", "stokes_drift", "particle_trajectory", "limiting_height", "regime_diagnostics"]
+  }
+]

@@ -1,0 +1,31 @@
+<!-- Dr. Denys Dutykh (WaterWaveLab, https://waterwavelab.org) -->
+
+# SteadyWaterWaves.jl
+
+> Compute exact nonlinear and high-order asymptotic steady periodic gravity water waves over a flat horizontal bed in finite or infinite depth, unify conformal SSGW, upgraded Rienecker–Fenton Fourier stream-function waves, fifth-order Stokes theory, and full-parameter fifth-order cnoidal theory on one still-water datum, trace steep waves past energy, impulse, and speed turning points, and evaluate all nineteen global wave integrals and subsurface kinematics in arbitrary floating-point precision.
+
+Use Julia 1.10 or later with `SteadyWaterWaves` and `WaterWaveBase` in the active environment (add `DoubleFloats` and `WaveContinuation` to run every tutorial and turning-point example). Pass a concrete floating-point type `T <: AbstractFloat` (`Float32`, `Float64`, `Double64`, `BigFloat`) via `SteadyWaveProblem(T; ...)` or `ssgw(kd, steepness; T = ...)` to set working precision. Still water lies at `z = 0`, the horizontal bed at `z = −d` (`d = Inf` for deep water), and the crest-to-trough wave height is `H_w = η_crest − η_trough`.
+
+```julia
+using SteadyWaterWaves, WaterWaveBase
+prob = SteadyWaveProblem(height = 3.0, depth = 10.0, period = 10.095,
+                         current = 0.0, current_type = :stokes)
+wave = solve(prob, FourierSolver(modes = 32))
+inv = invariants(wave)
+unif = sample_uniform(wave, collect(range(0.0, wave.wavelength; length = 257))[1:end-1])
+gauge = only(bulk_fields(wave, [(0.0, -5.0)]))
+drift = stokes_drift(wave, -0.5)
+```
+
+Use `ssgw` or `solve(prob, ConformalSolver())` for conformal periodic gravity waves with optional Möbius crest clustering and `trace_branch` for continuation past energy, impulse, and phase-speed turning points. Use `fourier_wave` or `solve(prob, FourierSolver())` for overflow-free crest-referenced Fourier stream-function waves with exact analytical Jacobians, period-plus-current inversion, adverse-current blocking detection, and period-division (`λ/3` subharmonic) rejection. Use `stokes_series` (`StokesSolver`) for finite- and deep-water fifth-order Stokes theory (`SU ⩽ 1/2`), and `cnoidal_wave` (`CnoidalSolver`) for full-parameter fifth-order cnoidal theory parameterized in `b = −log(1 − m)` (`SU ⩾ 1/2`, `m ⩾ 0.9`, `H_w / d ⩽ 0.6`). Inspect `invariants(wave)`, `conformal_diagnostics(wave)`, `regime_diagnostics(wave)`, `limiting_height(wavelength, depth)`, `bulk_fields`, `streamline`, `stokes_drift`, `particle_trajectory`, and `sample_uniform`.
+
+## Documentation and tutorials
+
+- [Overview and installation](README.md)
+- [Working guide and conventions](AGENTS.md)
+- [Verification matrix](VALIDATION.md)
+- [Tutorial 1: Conformal SSGW waves and multi-precision convergence](docs/src/tutorial-ssgw.md)
+- [Tutorial 2: Fourier waves, observed period, and Eulerian versus closed-tank currents](docs/src/tutorial-fourier-currents.md)
+- [Tutorial 3: Fifth-order Stokes and cnoidal theories across the regime boundary](docs/src/tutorial-asymptotics.md)
+- [Tutorial 4: Turning-point continuation, subsurface kinematics, and wave-solver handoff](docs/src/tutorial-continuation-kinematics.md)
+- [Public exports](src/SteadyWaterWaves.jl)

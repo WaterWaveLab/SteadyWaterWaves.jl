@@ -1,0 +1,14 @@
+# Dr. Denys Dutykh (WaterWaveLab, https://waterwavelab.org)
+cff-version: 1.2.0
+title: "SteadyWaterWaves.jl: Exact nonlinear periodic steady water waves in Julia"
+message: "If you use this software in academic work, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Dutykh
+    given-names: Denys
+    email: contact@waterwavelab.org
+repository-code: "https://github.com/WaterWaveLab/SteadyWaterWaves.jl"
+url: "https://waterwavelab.org/docs/SteadyWaterWaves/"
+license: AGPL-3.0-only
+version: "0.1.0"
+date-released: "2026-12-30"
