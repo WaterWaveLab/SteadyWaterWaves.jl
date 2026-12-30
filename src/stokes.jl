@@ -190,7 +190,7 @@ function _fenton_wave(p::SteadyWaveProblem{T}, solver, method, rep, k, U, q, r, 
         first, frac, gcd, d + trough, minv, gap, regime,
         p.regime_check, violations, _precision_bits(T), aitken, checks)
     return PeriodicWave{T,typeof(rep)}(prob, solver, method, k, λ, period, p.height,
-        d, g, p.density, p.center, c, cur.eulerian_current, cur.stokes_current,
+        d, g, p.density, p.surface_tension, p.vorticity, p.center, c, cur.eulerian_current, cur.stokes_current,
         U, cs, q, isinf(d) ? nothing : d * U - q, r, isinf(d) ? nothing : r + g*d,
         variance, crest, trough, rep, x, η, ψ, ψp, u, wz, flux, diag)
 end
@@ -313,6 +313,8 @@ function _stokes_overflow(::Type{T}, n) where {T}
 end
 
 function _solve_stokes(p::SteadyWaveProblem{T}, solver::StokesSolver; seed = nothing) where {T}
+    iszero(p.surface_tension) && iszero(p.vorticity) || throw(ArgumentError(
+        "StokesSolver supports pure irrotational gravity waves (surface_tension = 0, vorticity = 0). Use ConformalSolver, WiltonSolver, capillary_gravity_wave, or vorticity_wave instead."))
     n = solver.order
     period = p.specification === :period
     tol = isnothing(solver.tol) ? 16eps(T) : T(solver.tol)

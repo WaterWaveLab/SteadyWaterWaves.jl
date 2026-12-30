@@ -99,6 +99,9 @@ end
     include("test_continuation.jl")
     include("test_fourier.jl")
     include("test_asymptotics.jl")
+    include("test_capillary_vorticity.jl")
+    include("test_lagrangian.jl")
+    include("test_fenton_io.jl")
     include("test_kinematics_integrals.jl")
     include("test_interface_quality.jl")
 end

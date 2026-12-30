@@ -208,6 +208,86 @@ end
         @test refined.diagnostics.solver_residual < widened.diagnostics.solver_residual
         @test_throws ArgumentError refine_precision(w, Float32)
     end
+    @testset "v0.2.0 WaterWaveBase contracts, frames, and precision guards" begin
+        unit = (wavenumber = 1.0, gravity = 1.0, density = 1.0, steepness = 0.05, samples = 32)
+        finite = (; unit..., depth = 1.0)
+        shear = vorticity_wave(; finite..., vorticity = 0.4)
+        cap = capillary_gravity_wave(; finite..., surface_tension = 0.2)
+        crap = crapper_wave(parameter = 0.2, surface_tension = 1.0, density = 1.0, samples = 32)
+        fold = crapper_wave(parameter = 0.43, samples = 32)
+        ger = gerstner_wave(; unit...)
+        lag = lagrangian_wave(; finite..., steepness = 0.15)
+        rip = wilton_ripple(physical_amplitude = 0.01, method = :asymptotic)
+
+        # Default solver selects ConformalSolver on fixed-period problems with shear or tension
+        per_cv = SteadyWaveProblem(depth = 1.0, period = 8.0, height = 0.1, gravity = 1.0,
+                                   density = 1.0, surface_tension = 0.2, vorticity = 0.4, samples = 32)
+        w_per_cv = solve(per_cv)
+        @test abs(w_per_cv.period - 8.0) < 1e-11
+
+        # Potential energy includes capillary surface energy so energy == kinetic + potential
+        @test W.potential_energy(crap) ≈ crap.wavelength * invariants(crap).capillary_energy atol=1e-13
+        @test W.energy(crap) ≈ W.kinetic_energy(crap) + W.potential_energy(crap) atol=1e-13
+        @test W.energy(cap) ≈ W.kinetic_energy(cap) + W.potential_energy(cap) atol=1e-13
+
+        # Laboratory momentum flux S_lab is frame-invariant and matches S + 2 c I - rho d c^2
+        for w in (shear, cap)
+            a = invariants(w)
+            cd_lab = conformal_diagnostics(w; frame = :lab)
+            cd_ex = conformal_diagnostics(w; frame = :excess)
+            direct = a.momentum_flux + 2 * w.speed * a.impulse - w.density * w.depth * w.speed^2
+            @test abs(cd_lab.S_lab - cd_ex.S_lab) < 1e-13
+            @test abs(cd_lab.S_lab - direct) < 1e-13
+        end
+        @test conformal_diagnostics(shear).limiting_bed_mean_square ≈ (0.0 - 0.4 * 1.0)^2 atol=1e-15
+
+        # Deep shear WaterWaveBase totals are consistently finite wave-excess values across U = 0 and U != 0
+        s0 = vorticity_wave(; unit..., vorticity = 1.0, steepness = 0.0, current = 0.0, current_type = :eulerian)
+        s1 = vorticity_wave(; unit..., vorticity = 1.0, steepness = 0.0, current = 0.1, current_type = :eulerian)
+        @test W.energy(s0) == 0.0 && W.energy(s1) == 0.0
+        @test abs(W.momentum(s0)) == 0.0 && abs(W.momentum(s1)) == 0.0
+
+        # Canonical WaterWaveBase argument order (problem, sym, state, ...) works alongside (sym, problem, state, ...)
+        sym = only(W.symmetries(shear.problem))
+        @test W.apply_symmetry(shear.problem, sym, shear, 0.01).eta_sample ==
+              W.apply_symmetry(sym, shear.problem, shear, 0.01).eta_sample
+        v_sh = W.symmetry_generator(shear.problem, sym, shear)
+        @test v_sh.psi == W.symmetry_generator(sym, shear.problem, shear).psi
+        shifted_sh(s) = W.surface_potential(W.apply_symmetry(shear.problem, sym, shear, s))
+        fd_sh = (shifted_sh(1e-5) - shifted_sh(-1e-5)) / 2e-5
+        @test maximum(abs, fd_sh - v_sh.psi) < 1e-9
+        @test all(isnan, W.symmetry_generator(ger.problem, sym, ger).psi)
+
+        # Overturning surfaces support surface_velocity at t = 0 and parametric normal_velocity
+        sv_fold = surface_velocity(fold)
+        @test sv_fold.u == fold.u_sample && sv_fold.w == fold.w_sample
+        vn_fold = W.normal_velocity(fold.problem, fold)
+        @test all(isfinite, vn_fold) && length(vn_fold) == length(fold.x_sample)
+
+        # Domain mismatches rejected on state verbs; unsupported operators throw NotImplementedError
+        other = SteadyWaveProblem(wavenumber = 2.0, height = 0.3, depth = 1.0,
+                                  vorticity = 0.4, density = 1.0, gravity = 1.0, samples = 32)
+        @test_throws ArgumentError W.energy(other, shear)
+        @test_throws ArgumentError W.surface_elevation(other, shear)
+        for wave in (fold, ger, lag, rip)
+            @test_throws W.NotImplementedError W.residual(wave.problem, wave)
+            @test_throws W.NotImplementedError W.jacobian_action(wave.problem, wave, [1.0])
+            @test_throws W.NotImplementedError W.adjoint_action(wave.problem, wave, [1.0])
+        end
+
+        # Wilton precision refinement, BigFloat extreme tolerances/display, and large passage counts
+        @test eltype(refine_precision(rip, Double64)) === Double64
+        setprecision(BigFloat, 192) do
+            w_big = refine_precision(shear, BigFloat; tol = big"1e-40")
+            @test eltype(w_big) === BigFloat
+            pwide = SteadyWaveProblem(BigFloat; wavelength = big"1e400", height = big"1e-400", depth = big"1e401")
+            s_wide = sprint(show, pwide)
+            @test !occursin("Inf", s_wide) && !occursin("H_w = 0.0,", s_wide)
+        end
+        p32 = SteadyWaveProblem(Float32; wavenumber = 1, gravity = 1, density = 1, steepness = 1//2, samples = 32)
+        w32 = solve(p32, GerstnerSolver())
+        @test particle_trajectory(w32, 0, w32.crest, [65536f0 * w32.period]).passages == [65536]
+    end
     @testset "Package checks and examples" begin
         Aqua.test_all(SteadyWaterWaves; ambiguities=false)
         @test isempty(Test.detect_ambiguities(SteadyWaterWaves; recursive=true))

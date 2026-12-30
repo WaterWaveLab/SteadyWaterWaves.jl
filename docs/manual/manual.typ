@@ -2,7 +2,7 @@
 #import "/WaterWaveDocs/manual.typ": *
 #set cite(form: "prose")
 #show: manual.with(
-  subtitle: "Periodic gravity waves from a gauge reading to a particle path",
+  subtitle: "Periodic gravity, capillary, sheared and Lagrangian waves",
   opening: [
     A three-metre wave passes a gauge every $10.095$ s in ten metres of water. With zero mean current at a submerged meter, the bed particle moves forward at $0.07578$ m/s. Closing the tank reverses its mean velocity to $-0.03426$ m/s. Which current should we prescribe?
 
@@ -10,15 +10,15 @@
 
     The two current conditions also give different wavelengths (@sec-formulation). The conformal map in @sec-ssgw resolves steep crests. Across three depths, @sec-continuation locates coincident energy and impulse peaks and observes that the speed peaks come later. The deep branch reaches #number("maxDeepPercent")% of the limiting steepness estimated by @Lushnikov2017. The finite-depth comparisons use @Williams1981.
 
-    The Fourier method solves the full surface conditions in physical coordinates (@sec-fourier). The Stokes and cnoidal series approximate them through fifth order (@sec-asymptotics). We then compute particle paths, pressures and fluxes (@sec-kinematics) and test these predictions in @sec-evidence and the tutorials.
+    The Fourier method solves the full surface conditions in physical coordinates (@sec-fourier). The Stokes and cnoidal series approximate them through fifth order (@sec-asymptotics). The conformal strip formulation extends directly to surface tension, exact overhanging Crapper waves and resonant Wilton ripples (@sec-capillary-wilton), and to linear shear currents with overhangs and interior Kelvin cat's eyes (@sec-vorticity). Exact deep-water Gerstner trochoids, corrected finite-depth Gerstner-like waves and secular-free Clamond--Buldakov particle maps appear in @sec-lagrangian, while clean-room Fenton file interchange appears in @sec-fenton-io. We then compute particle paths, pressures, global invariants and documented literature corrections (@sec-kinematics) and test these predictions in @sec-evidence and the seven tutorials (@sec-tutorials).
   ],
   guide: [
     #set text(size: 10pt)
     #v(2mm)
-    *Where to start.* For an engineering wave at fixed period start with the quickstart below and @sec-tut-fourier. To choose a theory, start with @fig-regime-map. For the effects of precision and crest resolution see @fig-ssgw-convergence. For fifth-order Stokes and cnoidal series see @sec-asymptotics and @sec-tut-asymptotics. The #link("https://waterwavelab.org/docs/SteadyWaterWaves/")[online guide] carries runnable pages and plain-text copies.
+    *Where to start.* For an engineering wave at fixed period start with the quickstart below and @sec-tut-fourier. To choose a theory, start with @fig-regime-map. For crest clustering and precision see @fig-ssgw-convergence; for fifth-order Stokes and cnoidal series see @sec-asymptotics and @sec-tut-asymptotics; for capillary waves, Wilton ripples, constant vorticity and Lagrangian particle maps see @sec-capillary-wilton through @sec-fenton-io and @sec-tut-capillary-wilton through @sec-tut-lagrangian-fenton. The #link("https://waterwavelab.org/docs/SteadyWaterWaves/")[online guide] carries runnable pages, looping animations and plain-text copies.
 
     #block(breakable: false)[
-      *Install in Julia 1.10 or later.* Add both registries once. Tutorial 1 also uses `DoubleFloats`.
+      *Install in Julia 1.10 or later.* Add both registries once. Tutorials 1 and 5 also use `DoubleFloats`.
 
       ```julia
       import Pkg
@@ -54,6 +54,10 @@
 #include "continuation.typ"
 #include "fourier.typ"
 #include "asymptotics.typ"
+#include "capillary_wilton.typ"
+#include "vorticity.typ"
+#include "lagrangian.typ"
+#include "fenton_io.typ"
 #include "kinematics.typ"
 #include "evidence.typ"
 #include "tutorials.typ"
@@ -96,6 +100,17 @@ The same letter sometimes plays a different role after a change of coordinates. 
 
     [$K_m, E_m, e$], [Complete elliptic integrals and their ratio $E_m/K_m$],
     [$h_"trough", s_c$], [Depth beneath the trough, written $h$, and $H_w/(m h)$],
+
+    [*Capillarity and shear*], [*Surface tension and constant vorticity*],
+    [$sigma_"cap", tau_"cap", kappa$], [Surface tension, kinematic ratio $sigma_"cap"/rho$ and curvature (written $sigma, tau$)],
+    [$a_"crapper", a_star, E_"cap"$], [Crapper parameter, self-contact limit $approx 0.45467$ and capillary energy],
+    [$B_s, ell_j, e, r$], [Surface Bernoulli head, strip eigenvalues $j coth(j h)$, Wilton harmonic amplitude and branch ratio],
+    [$Omega, chi, P_0, Phi$], [Linear shear rate ($w_x - u_z = -Omega$), moving stream function, bed parameter and surface potential],
+    [$q_"tan", M_n, N_n$], [Moving tangential speed numerator and strip moments $⟪y^n A⟫, ⟪y^n Phi'⟫$],
+
+    [*Lagrangian and Fenton*], [*Material labels and harmonic tables*],
+    [$alpha_L, beta_L, K_L, C_L$], [Material labels ($beta_L = 0$ at surface) and label wavenumber and speed],
+    [$B_j, E_j$], [Dimensionless Fenton velocity-potential and surface Fourier coefficients],
   )
 ]
 #pagebreak(weak: true)

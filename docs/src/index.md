@@ -3,9 +3,9 @@
 
 Use the period and current measured in a wave tank to predict wavelength, pressure beneath the crest and the direction of particle drift.
 
-We consider steady, symmetric, irrotational gravity waves over a flat bed at `z = −d` or in deep water (`d = Inf`). Still water is at `z = 0` and wave height is `H_w = η_crest − η_trough`. The conformal method of [Clamond2018b](@cite) and the Fourier method of [Rienecker1981](@cite) and [Fenton1988](@cite) solve the full Euler surface conditions numerically.
+We consider steady, symmetric, periodic water waves over a flat bed at `z = −d` or in deep water (`d = Inf`), spanning irrotational gravity waves, capillary–gravity waves and Wilton ripples, linear shear currents with constant vorticity, and exact plus secular-free Lagrangian wave descriptions. Still water is at `z = 0` and wave height is `H_w = max η − min η`. The conformal method of [Clamond2018b](@cite) and the Fourier method of [Rienecker1981](@cite) and [Fenton1988](@cite) solve the full Euler surface conditions numerically, while the unified conformal strip solver extends to surface tension ([Crapper1957](@cite), [Wilton1915](@cite), [McGoldrick1970](@cite)) and constant vorticity ([Choi2009a](@cite), [Ribeiro2017](@cite), [Dyachenko2019](@cite)).
 
-For rapid estimates use the fifth-order Stokes series of [Fenton1985](@cite) or the cnoidal expansion of [Fenton1979](@cite), developed further in the cnoidal chapter of [Fenton1999b](@cite). The series satisfy the equations through their retained order. More arithmetic precision cannot recover omitted orders.
+For rapid or particle-following calculations use the fifth-order Stokes series of [Fenton1985](@cite), the cnoidal expansion of [Fenton1979](@cite) and [Fenton1999b](@cite), the exact rotational trochoid of [Gerstner1809](@cite), or the secular-free Lagrangian expansions of [Clamond2007a](@cite) and [Buldakov2006](@cite). Clean-room readers and writers also exchange legacy `DATA.DAT` decks and Table 7-1 harmonic tables following [Fenton2015](@cite).
 
 ## Install
 
@@ -44,9 +44,9 @@ For `stokes_series` the strict screen is `SU ⩽ 1/2`. For `cnoidal_wave` it req
 
 [The wave travels at intrinsic speed c_e plus Eulerian current ū₁. The crest elevation a and trough depression b add to H_w. The strip ordinate β spans thickness h. The clustering factor q concentrates uniform angles u into surface angles θ near the crest.](@drawing:geometry-datum)
 
-## Work through four guided tutorials
+## Work through seven guided tutorials
 
-Begin with [conformal SSGW waves and arbitrary precision](tutorial-ssgw.md), move to [fixed-period Fourier waves and current frames](tutorial-fourier-currents.md), test [Stokes and cnoidal series across the Stokes–Ursell boundary](tutorial-asymptotics.md), and finish with [turning-point continuation, subsurface kinematics, and Stokes drift](tutorial-continuation-kinematics.md).
+Begin with [conformal SSGW waves and arbitrary precision](tutorial-ssgw.md), move to [fixed-period Fourier waves and current frames](tutorial-fourier-currents.md), test [Stokes and cnoidal series across the Stokes–Ursell boundary](tutorial-asymptotics.md), trace [turning points and particle paths](tutorial-continuation-kinematics.md), fold [Crapper waves and separate Wilton ripple branches](tutorial-capillary-wilton.md), resolve [overhanging shear waves and Kelvin cat's eyes](tutorial-vorticity.md), and finish with [Gerstner and Clamond–Buldakov Lagrangian trajectories plus Fenton file interchange](tutorial-lagrangian-fenton.md).
 
 ## Browse the models and reference
 
@@ -54,4 +54,4 @@ Compare equations, assumptions, and checks in the [model catalogue](models.md).
 
 [models](@models)
 
-Read [conventions and units](conventions.md) before exchanging data, explore [formulation and regimes](formulation.md), [conformal SSGW](ssgw.md), [Fourier waves](fourier.md), [Stokes and cnoidal series](asymptotics.md), [turning-point continuation](continuation.md), and [kinematics and global integrals](kinematics.md), inspect the [numerical evidence](evidence.md), and consult the [API reference and bibliography](reference.md).
+Read [conventions and units](conventions.md) before exchanging data, explore [formulation and regimes](formulation.md), [conformal SSGW](ssgw.md), [Fourier waves](fourier.md), [Stokes and cnoidal series](asymptotics.md), [turning-point continuation](continuation.md), [capillary–gravity waves and Wilton ripples](capillary-wilton.md), [constant-vorticity waves](vorticity.md), [Gerstner and Lagrangian waves](lagrangian.md), [Fenton file interchange](fenton-io.md), and [kinematics and global integrals](kinematics.md), inspect the [numerical evidence](evidence.md), and consult the [API reference and bibliography](reference.md).

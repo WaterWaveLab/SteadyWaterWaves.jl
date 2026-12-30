@@ -21,6 +21,8 @@ Use the [Fourier stream-function method](fourier.md) of [Rienecker1981](@cite) a
 
 In P1 the wave carries a positive impulse of about `0.0110514` and `λ/d ≈ 9.689690`. In P2 a negative Eulerian return current cancels the wave transport. The impulse vanishes, the kinetic energy remains positive and the wavelength falls to about `9.559407` depths. The [current conventions](conventions.md) explain the difference.
 
+[One wave period in an open channel (P1, zero Eulerian current) and a closed tank (P2, zero net mass transport) at H_w/d = 0.30 and τ√(g/d) = 10. Subsurface velocity arrows and period-averaged Lagrangian drift profiles show forward drift throughout P1 and a compensating return flow near the bed in P2.](@animation:anim-tut-fourier-currents)
+
 ## Let the period inversion fail for two reasons
 
 Use the deep-water experiment from part one with height `H_w = 0.008` and period `8π/3`. The choice `root = :auto` asks the solver to identify a unique branch. Catch only [`DispersionRootError`](@ref) and inspect its `reason` and `roots`.

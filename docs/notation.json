@@ -135,6 +135,22 @@
     ["T_L", "Time for one particle passage relative to the wave", "s"],
     ["Δx", "Laboratory displacement cT_L − λ in one passage", "m"],
     ["u_L", "Mean laboratory velocity of a particle over one passage", "m/s"],
-    ["u_D", "Stokes drift u_L − U relative to the Eulerian current", "m/s"]
+    ["u_D", "Stokes drift u_L − U relative to the Eulerian current", "m/s"],
+    ["σ_cap", "Surface tension coefficient at the free surface, written σ in capillary equations", "N/m"],
+    ["τ_cap", "Kinematic surface tension σ_cap / ρ, written τ in capillary equations", "m³/s²"],
+    ["κ", "Signed free-surface curvature (A y″ − p A′)/J^(3/2)", "1/m"],
+    ["a_crapper", "Crapper pure-capillary amplitude parameter in [0, a_star), written a in Crapper equations", "1"],
+    ["a_star", "Self-contact Crapper amplitude limit, approximately 0.454670016452", "1"],
+    ["E_cap", "Excess capillary surface energy density σ_cap (⟪√J⟫ − 1)", "J/m²"],
+    ["Ω", "Constant vertical shear rate of background current U_bg(z) = U + Ω z (scalar curl w_x − u_z = −Ω)", "1/s"],
+    ["χ", "Moving-frame total stream function ψ − c_e z + Ω z²/2, zero on the free surface", "m²/s"],
+    ["P_0", "Constant-vorticity bed pressure parameter B_s − c_e²/2 − Ω I, zero in deep water", "m²/s²"],
+    ["α_L", "Horizontal Lagrangian material particle label, written α in Lagrangian equations", "m"],
+    ["β_L", "Vertical Lagrangian material label, zero at the surface and −d at the bed, written β", "m"],
+    ["K_L", "Depth-dependent Lagrangian label wavenumber, written K(β)", "rad/m"],
+    ["C_L", "Depth-dependent Lagrangian label phase speed, written C(β)", "m/s"],
+    ["D_L", "Lagrangian phase speed along a material line K_L C_L / k", "m/s"],
+    ["B_F", "Dimensionless Fenton velocity-potential Fourier coefficient B_j of harmonic j", "1"],
+    ["E_F", "Dimensionless Fenton surface-elevation Fourier coefficient E_j of harmonic j", "1"]
   ]
 }

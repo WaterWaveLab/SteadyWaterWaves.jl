@@ -29,6 +29,8 @@ Keep the height at `H_w = 0.25`. Ask for a Stokes wave at `λ = 20`, where `SU �
 
 The fifth-order Stokes crest misses the conformal value by about 77.5 percent. The option `regime_check = :off` allows this calculation to proceed. Restore the strict checks for the next calculation.
 
+[Surface profiles and relative speed and crest errors across wavelengths λ/d from 2 to 100 at fixed height H_w/d = 0.25. Fifth-order Stokes theory loses accuracy above the Stokes–Ursell boundary SU = 1/2 (λ/d = 4π), where fifth-order cnoidal theory takes over smoothly against the exact Euler reference.](@animation:anim-tut-stokes-cnoidal)
+
 ## Change expansion and retain the small complement
 
 Repeat the calculation at `H_w/d = 0.25` and `λ/d = 20` with [`cnoidal_wave`](@ref). The signed crest error falls to about `−6.1124 × 10⁻⁶` in depth units. On the separate C100 wave try Aitken acceleration of the scalar series ([Fenton1999b](@cite)). Check `diagnostics.aitken_used` and compare both errors with the unaccelerated fifth order. Both improve here.

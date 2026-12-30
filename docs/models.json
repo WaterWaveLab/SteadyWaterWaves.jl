@@ -109,5 +109,89 @@
     "source": "The map and velocity field follow [Clamond2018b](@cite). For passage time and drift see [Clamond2007a](@cite). Related integral relations appear in [Williams1981](@cite) and [Clamond2018a](@cite).",
     "use": "Run `w = ssgw(Inf, 0.2)` and `f = bulk_fields(w, 0.0, -0.5)`. Check `f.velocity[1]` against 0.119174 and `f.gauge_pressure` against 0.614480 to six decimals. Compare `w.height` with `limiting_height(w.wavelength, w.depth)` or use `limiting_height_ratio(Inf)` for dimensionless limits.",
     "covers": ["conformal_map", "sample_uniform", "surface_velocity", "bulk_fields", "streamline", "stokes_drift", "particle_trajectory", "limiting_height", "regime_diagnostics"]
+  },
+  {
+    "key": "steady-capillary-wilton",
+    "name": "Capillary–gravity waves, Crapper waves and Wilton ripples",
+    "equation": "\\frac{c_e^2}{2J}+g y-\\tau\\kappa=B_s,\\quad \\kappa=\\frac{A y_{\\theta\\theta}-y_{\\theta} A_{\\theta}}{J^{3/2}}",
+    "symbols": [
+      ["c_e", "Intrinsic wave speed relative to the Eulerian surface current", "m/s"],
+      ["J", "Conformal surface Jacobian ``A^2+y_{\\theta}^2``", "1"],
+      ["y", "Free-surface vertical elevation above still water", "m"],
+      ["τ", "Kinematic surface tension ``\\sigma/\\rho``", "m³/s²"],
+      ["κ", "Signed free-surface curvature", "1/m"],
+      ["B_s", "Surface Bernoulli constant per unit density", "m²/s²"]
+    ],
+    "describes": "Surface tension introduces curvature into the free-surface pressure balance on the conformal strip. Pure capillary waves overturn smoothly into a trapped air bubble at self-contact, while harmonic resonances split a single wavelength into elevation and depression Wilton ripple branches.",
+    "assumes": "The fluid is incompressible, inviscid and irrotational with constant density and uniform surface tension over a horizontal bed or infinite depth. Gravity may vanish for exact deep-water Crapper waves. Profiles remain physically admissible until opposite flanks touch.",
+    "suits": "Use `crapper_wave` for exact zero-gravity capillary profiles up to self-contact, `capillary_gravity_wave` for general surface tension at finite or infinite depth, and `wilton_ripple` near ``1:M`` harmonic resonances where fundamental and harmonic speeds coincide.",
+    "conserves": "Total energy includes the capillary surface energy ``E_{\\mathrm{cap}}=\\sigma(\\langle\\langle\\sqrt{J}\\rangle\\rangle-1)``. Every irrotational capillary–gravity wave satisfies the nonlocal surface identity of [Clamond2018a](@cite), Equation (5.1), including folded Crapper profiles.",
+    "solutions": "In deep water with zero gravity, [Crapper1957](@cite) gives the closed rational conformal map with ``c^2=(\\sigma k/\\rho)(1-a^2)/(1+a^2)`` and self-contact at ``a_{\\star}\\approx 0.4546700``. At ``1:2`` resonance, `wilton_resonance_tension` gives ``\\sigma_2=\\rho g/(2k^2)`` in deep water.",
+    "source": "Pure capillary waves follow [Crapper1957](@cite) and [Clamond2018a](@cite). Resonant Wilton ripples follow [Wilton1915](@cite), [McGoldrick1970](@cite), [Vanden-Broeck2010](@cite), [Trichtchenko2016](@cite) and [Akers2025](@cite).",
+    "use": "Run `w = crapper_wave(parameter=0.45, wavenumber=1.0, surface_tension=1.0, density=1.0)` and inspect `WaterWaveBase.surface_nodes(w)` and `crapper_contact_parameter()`. Compute a deep resonant ripple with `wilton_ripple(amplitude=0.05, branch=:depression, gravity=1.0, density=1.0)` or a general capillary–gravity wave with `capillary_gravity_wave`.",
+    "covers": ["crapper_contact_parameter", "crapper_wave", "wilton_resonance_tension", "capillary_gravity_wave", "wilton_ripple"]
+  },
+  {
+    "key": "steady-vorticity",
+    "name": "Constant-vorticity waves with overhangs and Kelvin cat's eyes",
+    "equation": "U_{\\mathrm{bg}}(z)=U+\\Omega z,\\quad q=-c_e+\\Omega(y A-\\frac{1}{2}L_h(y^2)),\\quad \\frac{q^2}{2J}+gy-\\tau\\kappa=B_s",
+    "symbols": [
+      ["U", "Background current at still water ``z=0``", "m/s"],
+      ["Ω", "Constant vertical shear rate with scalar curl ``w_x-u_z=-\\Omega``", "1/s"],
+      ["q", "Moving-frame tangential velocity numerator along the free surface", "m/s"],
+      ["L_h", "Conformal strip Dirichlet-to-Neumann operator with zero mean", "1"],
+      ["c_e", "Signed intrinsic phase speed relative to ``U``", "m/s"],
+      ["B_s", "Surface Bernoulli constant per unit density", "m²/s²"]
+    ],
+    "describes": "A uniform linear shear keeps the wave perturbation harmonic, so the conformal strip equations extend without a bulk Poisson solve. Strong shear supports overhanging profiles (folding along the trough flanks around ``kx=\\pi``) with negative horizontal stretch and interior stagnation points enclosing recirculating Kelvin cat's-eye eddies.",
+    "assumes": "The fluid is incompressible and inviscid with uniform vertical shear rate ``\\Omega`` and optional surface tension ``\\sigma\\geqslant 0`` over a flat bed or infinite depth. The shear sign matches `ConformalWaterWaves.jl` and [Choi2009a](@cite).",
+    "suits": "Choose `vorticity_wave` for steady periodic waves on a linear shear current, `trace_branch` to continue overhanging shear families, and `stagnation_points` to locate and classify interior elliptic centres and hyperbolic saddles.",
+    "conserves": "Subtracting the undisturbed linear shear profile yields finite wave-excess impulse ``I=-\\langle\\langle f\\rangle\\rangle``, kinetic energy, capillary energy and excess radiation stress ``S_{xx}=4(c_e I-K)-3V-E_{\\mathrm{cap}}+2d P_0``, verified against two-dimensional strip quadrature.",
+    "solutions": "In deep water at ``\\Omega=+2.5`` and ``H_w/\\lambda=0.87``, the leftward wave overhangs with ``c_e\\approx -9.9044`` and ``\\min A\\approx -0.1498``. At ``kd=1``, ``\\Omega=-9`` and ``H_w/\\lambda=0.09``, the Kelvin cat's eye has its centre at ``(0,-0.5943)`` and an interior saddle ``0.0106`` above the bed.",
+    "source": "The conformal formulation and benchmarks follow [Simmen1985](@cite), [DaSilva1988](@cite), [Choi2009a](@cite), [Ribeiro2017](@cite) and [Dyachenko2019](@cite).",
+    "use": "Run `w = vorticity_wave(depth=1.0, wavenumber=1.0, height=0.09*2π, vorticity=-9.0, gravity=1.0, density=1.0)` and `stagnation_points(w)` to locate the interior centre and near-bed saddle.",
+    "covers": ["vorticity_wave", "stagnation_points"]
+  },
+  {
+    "key": "steady-lagrangian",
+    "name": "Exact Gerstner and secular-free Clamond–Buldakov Lagrangian waves",
+    "equation": "x_{\\mathrm{lab}}(\\alpha,\\beta,t)=\\alpha-\\frac{q}{k}\\sin\\theta,\\quad z(\\alpha,\\beta,t)=\\beta+\\frac{\\epsilon^2/2+q\\cos\\theta}{k}",
+    "symbols": [
+      ["α", "Horizontal material particle label", "m"],
+      ["β", "Vertical material particle label, zero at the free surface", "m"],
+      ["θ", "Oscillation phase ``K(\\beta)(\\alpha-C(\\beta)t)`` (``k(\\alpha-ct)`` for Gerstner)", "rad"],
+      ["ε", "Wave steepness ``k H_w/2``", "1"],
+      ["q", "Vertical Gerstner decay factor ``\\epsilon\\exp(k\\beta)``", "1"],
+      ["k", "Angular wavenumber ``2\\pi/\\lambda``", "rad/m"]
+    ],
+    "describes": "Particle-following coordinates map the free surface to the fixed line ``\\beta=0`` and eliminate secular growth by letting the phase rate depend on depth. Gerstner's rotational solution closes every circular orbit with zero momentum, while Clamond and Buldakov capture irrotational Stokes drift directly.",
+    "assumes": "The fluid is inviscid and incompressible with gravity ``g>0`` and zero surface tension. Deep-water Gerstner waves require ``0\\leqslant\\epsilon<1`` and carry intrinsic vorticity ``\\omega=2kcq^2/(1-q^2)``; Clamond and Buldakov waves are irrotational gravity waves through their retained order.",
+    "suits": "Use `gerstner_wave` for exact nonlinear rotational validation with closed orbits, `lagrangian_wave` for secular-free irrotational particle fields up to seventh order in deep water or corrected third order in finite depth, and `lagrangian_map` for direct material evaluation and zero-drift trajectories.",
+    "conserves": "In deep water, Gerstner's wave satisfies the exact Euler equations with ``J=1-q^2``, ``I=0``, ``K=V=S_{xx}=\\rho g(\\epsilon^2/4-\\epsilon^4/8)/k^2`` and ``F=cK``. Secular-free Clamond and Buldakov maps preserve the Jacobian and irrotationality through their formal order.",
+    "solutions": "The displayed deep-water Gerstner map is exact for all ``0\\leqslant\\epsilon<1`` with speed ``c=\\sqrt{g/k}``. For finite depth at ``kd=\\pi/4`` and ``\\epsilon=\\pi/20``, the corrected third-order Clamond surface reproduces ``H_w/d=0.4`` exactly.",
+    "source": "The rotational solution originates in [Gerstner1809](@cite) and is reviewed in [Bennett2006a](@cite), [Clamond2007a](@cite) Appendix A and [Henry2008](@cite). Secular-free irrotational expansions follow [Buldakov2006](@cite) and [Clamond2007a](@cite).",
+    "use": "Run `wg = gerstner_wave(wavenumber=1.0, steepness=0.5, gravity=1.0, density=1.0)` and `lagrangian_map(wg, 0.0, 0.0)` to check zero impulse and closed orbits, or `lagrangian_wave(wavenumber=1.0, steepness=0.2, gravity=1.0, density=1.0, order=7)` for seventh-order Clamond drift.",
+    "covers": ["gerstner_wave", "lagrangian_wave", "lagrangian_map"]
+  },
+  {
+    "key": "steady-fenton-io",
+    "name": "Clean-room Fenton DATA.DAT and Table 7-1 file interchange",
+    "equation": "k\\eta(\\theta)=\\sum_{j=1}^{N-1}E_j\\cos(j\\theta)+\\frac{1}{2}E_N\\cos(N\\theta),\\quad \\phi(X,Y)=\\bar{u}_1 X+\\sqrt{\\frac{g}{k^3}}\\sum_{j=1}^N B_j\\frac{\\cosh(jkY)}{\\cosh(jkd)}\\sin(j\\theta)",
+    "symbols": [
+      ["θ", "Moving-frame physical phase ``kX``", "rad"],
+      ["Y", "Height ``z+d`` above the flat bed", "m"],
+      ["E_j", "Dimensionless surface-elevation Fourier coefficient of harmonic ``j``", "1"],
+      ["B_j", "Dimensionless velocity-potential Fourier coefficient of harmonic ``j``", "1"],
+      ["ū₁", "Eulerian mean horizontal current", "m/s"],
+      ["N", "Number of retained Fourier harmonics", "1"]
+    ],
+    "describes": "Clean-room text readers and writers exchange legacy eight-line `DATA.DAT` wave decks and dimensionless Table 7-1 plus Appendix B.6 harmonic tables with any single-valued irrotational `PeriodicWave` in arbitrary precision.",
+    "assumes": "Input decks follow the eight-line convention ending in `FINISH` with negative ``-H_w/\\lambda`` for deep water (where prescribed period is excluded). Solution tables require a single-valued irrotational wave with positive gravity.",
+    "suits": "Use `read_fenton_data` and `write_fenton_data` to import or archive engineering wave decks, and `write_fenton_solution` and `read_fenton_solution` to export or parse all nineteen dimensionless Table 7-1 quantities alongside ``(B_j,E_j)``.",
+    "conserves": "Exported Table 7-1 quantities preserve the exact ``(k d)^p`` scaling ratios between ``(\\rho,g,k)`` and ``(\\rho,g,d)`` columns and report the true laboratory bed velocity mean square ``D_b+U^2``.",
+    "solutions": "Table 6-1 of [Fenton2015](@cite) supplies the standard finite-depth benchmark ``H_w/d=0.5``, ``\\lambda/d=10``, zero Eulerian current and ``N=20`` modes, which round-trips to full machine precision.",
+    "source": "All datum, scaling and harmonic reconstruction rules follow [Fenton2015](@cite), Sections 6.1 and 7.1, Tables 6-1 and 7-1, and Appendices A and B.6, together with [Williams1981](@cite) and [Fenton1990](@cite) for the header height ratio.",
+    "use": "Parse a deck with `recs = read_fenton_data(IOBuffer(txt))`, solve `w = solve(recs[1].problem, FourierSolver(modes=recs[1].modes))`, and round-trip through `write_fenton_data`, `write_fenton_solution`, and `read_fenton_solution`.",
+    "covers": ["read_fenton_data", "write_fenton_data", "write_fenton_solution", "read_fenton_solution"]
   }
 ]

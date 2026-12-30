@@ -452,6 +452,8 @@ function _fourier_defect(w)
 end
 
 function _solve_fourier(p::SteadyWaveProblem{T}, sol::FourierSolver; seed = nothing) where {T}
+    iszero(p.surface_tension) && iszero(p.vorticity) || throw(ArgumentError(
+        "FourierSolver supports pure irrotational gravity waves (surface_tension = 0, vorticity = 0). Use ConformalSolver, capillary_gravity_wave, or vorticity_wave instead."))
     k = _fourier_initial_k(p)
     tol = isnothing(sol.tol) ? 256eps(T) : T(sol.tol)
     if iszero(p.height)

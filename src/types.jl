@@ -54,6 +54,18 @@ function _check_nonnegative_real(::Type{T}, x, name::AbstractString) where {T<:A
     return v
 end
 
+function _check_solver_tol(tol)
+    tol === nothing && return nothing
+    tol isa Real && !(tol isa Bool) && isfinite(tol) && tol > 0 ||
+        throw(ArgumentError("Give a finite positive real tol in (0, 1) (got $tol)."))
+    tol < 1 || throw(ArgumentError("Give tol in (0, 1), got $tol."))
+    if tol isa AbstractFloat
+        return tol
+    end
+    tv = Float64(tol)
+    return tv > 0.0 ? tv : tol
+end
+
 function _check_depth(::Type{T}, x) where {T<:AbstractFloat}
     x isa Real && !(x isa Bool) ||
         throw(ArgumentError("Give a positive finite depth or Inf (got $x)."))
@@ -170,7 +182,8 @@ end
 
 Abstract supertype for all steady periodic water-wave solvers in `SteadyWaterWaves`.
 Concrete implementations are [`ConformalSolver`](@ref), [`FourierSolver`](@ref),
-[`StokesSolver`](@ref), and [`CnoidalSolver`](@ref).
+[`StokesSolver`](@ref), [`CnoidalSolver`](@ref), [`CrapperSolver`](@ref),
+[`WiltonSolver`](@ref), [`GerstnerSolver`](@ref), and [`LagrangianSolver`](@ref).
 
 ```jldoctest
 julia> using SteadyWaterWaves
@@ -187,11 +200,11 @@ abstract type AbstractSteadySolver end
 
 Configure pseudo-arclength continuation through `WaveContinuation` for steep periodic waves.
 
-The field `parameter` chooses `:height` (metres), `:steepness` (`k H_w / 2`), or `:crest_gap`
-(`Δ = k B / g − 2 k η_crest`). Step bounds are expressed in scaled arclength; `nothing`
-selects automatic defaults tied to the target height and depth. Setting `branch_check = true`
-rejects subharmonic period-tripling jumps ([Fenton (2015)](@cite:Fenton2015), p. 5)
-and folded surfaces.
+The field `parameter` chooses `:height` (metres), `:steepness` (`k H_w / 2`), `:crest_gap`
+(`Δ = k B / g − 2 k η_crest`), `:surface_tension` (N/m), or `:vorticity` (s⁻¹). Step bounds
+are expressed in scaled arclength; `nothing` selects automatic defaults tied to the target
+height and depth. Setting `branch_check = true` rejects subharmonic period-tripling jumps
+([Fenton (2015)](@cite:Fenton2015), p. 5) and folded gravity surfaces.
 
 ```jldoctest
 julia> using SteadyWaterWaves
@@ -230,8 +243,8 @@ function ContinuationOptions(
     max_steps::Integer = 500,
     branch_check::Bool = true,
 ) where {T<:AbstractFloat}
-    parameter in (:height, :steepness, :crest_gap) ||
-        throw(ArgumentError("Give parameter in (:height, :steepness, :crest_gap), got :$parameter."))
+    parameter in (:height, :steepness, :crest_gap, :surface_tension, :vorticity) ||
+        throw(ArgumentError("Give parameter in (:height, :steepness, :crest_gap, :surface_tension, :vorticity), got :$parameter."))
     s0 = initial_step === nothing ? nothing : _check_positive_real(T, initial_step, "initial_step")
     smin = min_step === nothing ? nothing : _check_positive_real(T, min_step, "min_step")
     smax = max_step === nothing ? nothing : _check_positive_real(T, max_step, "max_step")
@@ -272,7 +285,7 @@ struct ConformalSolver <: AbstractSteadySolver
     max_nodes::Int
     clustering::Union{Symbol, Float64}
     bed_modes::Union{Symbol, Int}
-    tol::Union{Nothing, Float64}
+    tol::Union{Nothing, Real}
     maxiter::Int
     refine::Bool
     continuation::ContinuationOptions
@@ -312,8 +325,7 @@ function ConformalSolver(;
         bed_modes >= 0 || throw(ArgumentError("Give bed_modes ⩾ 0 (got $bed_modes)."))
         Int(bed_modes)
     end
-    tv = tol === nothing ? nothing : _check_positive_real(Float64, tol, "tol")
-    tv !== nothing && tv >= 1.0 && throw(ArgumentError("Give tol in (0, 1), got $tol."))
+    tv = _check_solver_tol(tol)
     mi = _check_positive_int(maxiter, 1, "maxiter")
     return ConformalSolver(method, N, Nmax, q, K, tv, mi, refine, continuation)
 end
@@ -343,7 +355,7 @@ julia> (s.modes, s.max_modes, s.refine)
 struct FourierSolver <: AbstractSteadySolver
     modes::Int
     max_modes::Int
-    tol::Union{Nothing, Float64}
+    tol::Union{Nothing, Real}
     maxiter::Int
     refine::Bool
     continuation::ContinuationOptions
@@ -359,8 +371,7 @@ function FourierSolver(;
 )
     M = _check_positive_int(modes, 2, "modes")
     Mmax = _check_positive_int(max_modes, M, "max_modes")
-    tv = tol === nothing ? nothing : _check_positive_real(Float64, tol, "tol")
-    tv !== nothing && tv >= 1.0 && throw(ArgumentError("Give tol in (0, 1), got $tol."))
+    tv = _check_solver_tol(tol)
     mi = _check_positive_int(maxiter, 1, "maxiter")
     return FourierSolver(M, Mmax, tv, mi, refine, continuation)
 end
@@ -385,15 +396,14 @@ julia> s.order
 """
 struct StokesSolver <: AbstractSteadySolver
     order::Int
-    tol::Union{Nothing, Float64}
+    tol::Union{Nothing, Real}
     maxiter::Int
 end
 
 function StokesSolver(; order::Integer = 5, tol::Union{Nothing, Real} = nothing, maxiter::Integer = 100)
     ord = _check_positive_int(order, 1, "order")
     ord <= 5 || throw(ArgumentError("Give Stokes order between 1 and 5 (got $order)."))
-    tv = tol === nothing ? nothing : _check_positive_real(Float64, tol, "tol")
-    tv !== nothing && tv >= 1.0 && throw(ArgumentError("Give tol in (0, 1), got $tol."))
+    tv = _check_solver_tol(tol)
     mi = _check_positive_int(maxiter, 1, "maxiter")
     return StokesSolver(ord, tv, mi)
 end
@@ -429,7 +439,7 @@ true
 struct CnoidalSolver <: AbstractSteadySolver
     order::Int
     aitken::Bool
-    tol::Union{Nothing, Float64}
+    tol::Union{Nothing, Real}
     maxiter::Int
 end
 
@@ -441,10 +451,183 @@ function CnoidalSolver(;
 )
     ord = _check_positive_int(order, 1, "order")
     ord <= 5 || throw(ArgumentError("Give cnoidal order between 1 and 5 (got $order)."))
-    tv = tol === nothing ? nothing : _check_positive_real(Float64, tol, "tol")
-    tv !== nothing && tv >= 1.0 && throw(ArgumentError("Give tol in (0, 1), got $tol."))
+    tv = _check_solver_tol(tol)
     mi = _check_positive_int(maxiter, 1, "maxiter")
     return CnoidalSolver(ord, aitken, tv, mi)
+end
+
+"""
+    CrapperSolver(; nodes = 256)
+
+Configure the exact closed-form deep-water pure capillary wave solver of
+[Crapper (1957)](@cite:Crapper1957).
+
+Computes exact finite-amplitude progressive capillary waves on infinite depth with zero
+gravity up to the self-contact trapped-bubble limit `A_max ≈ 0.4546700`
+(`H_w / λ ≈ 0.72976`), resolving overhanging profiles above `A = √2 − 1` (`H_w / λ = 2 / π`).
+
+```jldoctest
+julia> using SteadyWaterWaves
+
+julia> s = CrapperSolver(nodes = 128);
+
+julia> (s isa AbstractSteadySolver, s.nodes)
+(true, 128)
+```
+"""
+struct CrapperSolver <: AbstractSteadySolver
+    nodes::Int
+end
+
+function CrapperSolver(; nodes::Integer = 256)
+    return CrapperSolver(_check_even_nodes(nodes, 16, "nodes"))
+end
+
+"""
+    WiltonSolver(; harmonic = 2, branch = :elevation, method = :conformal, order = 2,
+                   nodes = 256, max_nodes = 4096, tol = nothing, maxiter = 60, refine = true)
+
+Configure the resonant capillary–gravity Wilton-ripple solver
+([Wilton (1915)](@cite:Wilton1915), [McGoldrick (1970)](@cite:McGoldrick1970),
+[Trichtchenko et al. (2016)](@cite:Trichtchenko2016)).
+
+The field `harmonic` selects the resonant harmonic index `M ⩾ 2` (default `2` for the
+classical `1:2` Wilton ripple). The field `branch` selects `:elevation` (gravity-type
+elevated crest) or `:depression` (capillary-type dimpled crest). The field `method`
+selects `:conformal` (exact non-perturbative conformal Newton solve seeded from the
+bimodal resonance) or `:asymptotic` (analytical `1:2` perturbation expansion through
+`order ∈ (1, 2, 3)`, with `order = 3` supported in deep water).
+
+```jldoctest
+julia> using SteadyWaterWaves
+
+julia> s = WiltonSolver(harmonic = 2, branch = :depression);
+
+julia> (s.harmonic, s.branch, s.method)
+(2, :depression, :conformal)
+```
+"""
+struct WiltonSolver <: AbstractSteadySolver
+    harmonic::Int
+    branch::Symbol
+    method::Symbol
+    order::Int
+    nodes::Int
+    max_nodes::Int
+    tol::Union{Nothing, Real}
+    maxiter::Int
+    refine::Bool
+end
+
+function WiltonSolver(;
+    harmonic::Integer = 2,
+    branch::Symbol = :elevation,
+    method::Symbol = :conformal,
+    order::Integer = 2,
+    nodes::Integer = 256,
+    max_nodes::Integer = 4096,
+    tol::Union{Nothing, Real} = nothing,
+    maxiter::Integer = 60,
+    refine::Bool = true,
+)
+    M = _check_positive_int(harmonic, 2, "harmonic")
+    branch in (:elevation, :depression) ||
+        throw(ArgumentError("Give branch in (:elevation, :depression), got :$branch."))
+    method in (:conformal, :asymptotic) ||
+        throw(ArgumentError("Give method in (:conformal, :asymptotic), got :$method."))
+    ord = _check_positive_int(order, 1, "order")
+    ord <= 3 || throw(ArgumentError("Give asymptotic Wilton order between 1 and 3 (got $order)."))
+    if method === :asymptotic && M != 2
+        throw(ArgumentError("Asymptotic Wilton expansion supports harmonic = 2; use method = :conformal for harmonic = $M."))
+    end
+    N = _check_even_nodes(nodes, 16, "nodes")
+    Nmax = _check_even_nodes(max_nodes, N, "max_nodes")
+    tv = _check_solver_tol(tol)
+    mi = _check_positive_int(maxiter, 1, "maxiter")
+    return WiltonSolver(M, branch, method, ord, N, Nmax, tv, mi, refine)
+end
+
+"""
+    GerstnerSolver(; order = 3, tol = nothing, maxiter = 100)
+
+Configure the rotational zero-drift trochoidal wave solver.
+
+In deep water (`depth = Inf`), evaluates the exact closed-form rotational trochoidal
+solution of [Gerstner (1809)](@cite:Gerstner1809) with the zero-mean shift of
+[Clamond (2007)](@cite:Clamond2007a), Appendix A, for steepness `0 ⩽ k H_w / 2 < 1`.
+In finite depth (`depth < Inf`), evaluates the third-order secular-free Gerstner-like
+approximation with closed particle orbits of [Clamond (2007)](@cite:Clamond2007a), §8
+(`order ∈ 1:3`).
+
+```jldoctest
+julia> using SteadyWaterWaves
+
+julia> s = GerstnerSolver();
+
+julia> (s isa AbstractSteadySolver, s.order)
+(true, 3)
+```
+"""
+struct GerstnerSolver <: AbstractSteadySolver
+    order::Int
+    tol::Union{Nothing, Real}
+    maxiter::Int
+end
+
+function GerstnerSolver(; order::Integer = 3, tol::Union{Nothing, Real} = nothing, maxiter::Integer = 100)
+    ord = _check_positive_int(order, 1, "order")
+    ord <= 3 || throw(ArgumentError("Give finite-depth Gerstner-like order between 1 and 3 (got $order)."))
+    tv = _check_solver_tol(tol)
+    mi = _check_positive_int(maxiter, 1, "maxiter")
+    return GerstnerSolver(ord, tv, mi)
+end
+
+"""
+    LagrangianSolver(; order = nothing, formulation = :clamond, tol = nothing, maxiter = 100)
+
+Configure the secular-free irrotational Lagrangian steady-wave solver.
+
+For `formulation = :clamond`, evaluates the uniformly valid Lagrangian Stokes-like
+expansions of [Clamond (2007)](@cite:Clamond2007a) through seventh order in deep water
+(`order ∈ 1:7`, default `7`) and third order in finite depth (`order ∈ 1:3`, default `3`).
+For `formulation = :buldakov`, evaluates the deep-water fifth-order recursive Lagrangian
+expansion of [Buldakov et al. (2006)](@cite:Buldakov2006) (`order ∈ 1:5`, default `5`).
+
+```jldoctest
+julia> using SteadyWaterWaves
+
+julia> s = LagrangianSolver(order = 7, formulation = :clamond);
+
+julia> (s.order, s.formulation)
+(7, :clamond)
+```
+"""
+struct LagrangianSolver <: AbstractSteadySolver
+    order::Union{Nothing, Int}
+    formulation::Symbol
+    tol::Union{Nothing, Real}
+    maxiter::Int
+end
+
+function LagrangianSolver(;
+    order::Union{Nothing, Integer} = nothing,
+    formulation::Symbol = :clamond,
+    tol::Union{Nothing, Real} = nothing,
+    maxiter::Integer = 100,
+)
+    formulation in (:clamond, :buldakov) ||
+        throw(ArgumentError("Give formulation in (:clamond, :buldakov), got :$formulation."))
+    ord = if order === nothing
+        nothing
+    else
+        v = _check_positive_int(order, 1, "order")
+        max_ord = formulation === :clamond ? 7 : 5
+        v <= max_ord || throw(ArgumentError("Give order between 1 and $max_ord for :$formulation (got $order)."))
+        v
+    end
+    tv = _check_solver_tol(tol)
+    mi = _check_positive_int(maxiter, 1, "maxiter")
+    return LagrangianSolver(ord, formulation, tv, mi)
 end
 
 # --- Problem definition ---
@@ -495,6 +678,8 @@ struct SteadyWaveProblem{T<:AbstractFloat} <: WaterWaveBase.AbstractWaveProblem{
     current_type::Symbol
     gravity::T
     density::T
+    surface_tension::T
+    vorticity::T
     center::T
     samples::Int
     root::Symbol
@@ -516,6 +701,8 @@ function SteadyWaveProblem(
     current_type::Union{Nothing, Symbol} = nothing,
     gravity::Real = WaterWaveBase.standard_gravity(T),
     density::Real = WaterWaveBase.seawater_density(T),
+    surface_tension::Real = zero(T),
+    vorticity::Real = zero(T),
     center::Real = zero(T),
     samples::Integer = 256,
     root::Symbol = :auto,
@@ -524,7 +711,13 @@ function SteadyWaveProblem(
 ) where {T<:AbstractFloat}
     isconcretetype(T) || throw(ArgumentError("Give a concrete floating-point type T (got $T)."))
     d = _check_depth(T, depth)
-    g = _check_positive_real(T, gravity, "gravity")
+    σ = _check_nonnegative_real(T, surface_tension, "surface_tension")
+    Ω = _check_finite_real(T, vorticity, "vorticity")
+    g = if σ > zero(T)
+        _check_nonnegative_real(T, gravity, "gravity")
+    else
+        _check_positive_real(T, gravity, "gravity")
+    end
     ρ = _check_positive_real(T, density, "density")
     x0 = _check_finite_real(T, center, "center")
     nsamp = _check_even_nodes(samples, 16, "samples")
@@ -604,11 +797,11 @@ function SteadyWaveProblem(
         (k1, k2)
     end
 
-    box = λ_val === nothing ? nothing :
+    box = (λ_val === nothing || iszero(g)) ? nothing :
           WaterWaveBase.PeriodicBoxDomain{1, T}((λ_val,), (nsamp,), d, g, ρ)
 
     return SteadyWaveProblem{T}(
-        H_val, d, λ_val, k_val, τ_val, spec, cur_val, cur_kind, g, ρ, x0,
+        H_val, d, λ_val, k_val, τ_val, spec, cur_val, cur_kind, g, ρ, σ, Ω, x0,
         nsamp, root, br_val, regime_check, _precision_bits(T), box,
     )
 end
@@ -624,6 +817,8 @@ function SteadyWaveProblem(;
     current_type::Union{Nothing, Symbol} = nothing,
     gravity::Union{Nothing, Real} = nothing,
     density::Union{Nothing, Real} = nothing,
+    surface_tension::Union{Nothing, Real} = nothing,
+    vorticity::Union{Nothing, Real} = nothing,
     center::Union{Nothing, Real} = nothing,
     samples::Integer = 256,
     root::Symbol = :auto,
@@ -632,7 +827,7 @@ function SteadyWaveProblem(;
 )
     d_for_T = (depth isa Real && !(depth isa Bool) && isinf(depth)) ? nothing : depth
     T = _infer_float_type(height, steepness, d_for_T, wavelength, wavenumber, period,
-                          current, gravity, density, center, bracket)
+                          current, gravity, density, surface_tension, vorticity, center, bracket)
     return SteadyWaveProblem(
         T;
         height = height,
@@ -645,6 +840,8 @@ function SteadyWaveProblem(;
         current_type = current_type,
         gravity = gravity === nothing ? WaterWaveBase.standard_gravity(T) : gravity,
         density = density === nothing ? WaterWaveBase.seawater_density(T) : density,
+        surface_tension = surface_tension === nothing ? zero(T) : surface_tension,
+        vorticity = vorticity === nothing ? zero(T) : vorticity,
         center = center === nothing ? zero(T) : center,
         samples = samples,
         root = root,
@@ -744,6 +941,105 @@ struct CnoidalRepresentation{T<:AbstractFloat} <: AbstractWaveRepresentation{T}
     V_coeffs::Matrix{T}
 end
 
+struct CrapperRepresentation{T<:AbstractFloat} <: AbstractWaveRepresentation{T}
+    N::Int
+    M::Int
+    A::T
+    A_max::T
+    y0::T
+    overturning::Bool
+    min_x_theta::T
+    theta_half::Vector{T}
+    xi_half::Vector{T}
+    y_half::Vector{T}
+    A_half::Vector{T}
+    y_theta_half::Vector{T}
+    arc_length_ratio::T
+    capillary_energy_density::T
+    kinetic_energy_density::T
+    impulse_density::T
+end
+
+struct CapillaryVorticityRepresentation{T<:AbstractFloat} <: AbstractWaveRepresentation{T}
+    N::Int
+    M::Int
+    h::T
+    m::T
+    tau_dimless::T
+    omega_dimless::T
+    g_dimless::T
+    b_dimless::T
+    e_dimless::T
+    psi_surface::T
+    y_half::Vector{T}
+    y_cos::Vector{T}
+    psi_cos::Vector{T}
+    theta_half::Vector{T}
+    xi_half::Vector{T}
+    A_half::Vector{T}
+    y_theta_half::Vector{T}
+    curvature_half::Vector{T}
+    q_tan_half::Vector{T}
+    overturning::Bool
+    min_x_theta::T
+    arc_length_ratio::T
+    capillary_energy_density::T
+    potential_energy_density::T
+    kinetic_energy_density::T
+    impulse_density::T
+    momentum_flux_density::T
+    surface_bernoulli_max::T
+    wilton_harmonic::Union{Nothing, Int}
+    wilton_branch::Union{Nothing, Symbol}
+end
+
+struct WiltonRepresentation{T<:AbstractFloat} <: AbstractWaveRepresentation{T}
+    harmonic::Int
+    branch::Symbol
+    order::Int
+    epsilon::T
+    tau_resonant::T
+    tau_actual::T
+    kd::T
+    deep::Bool
+    c0::T
+    eta_cos::Vector{T}
+    phi_coeffs::Vector{T}
+    speed_correction::T
+end
+
+struct GerstnerRepresentation{T<:AbstractFloat} <: AbstractWaveRepresentation{T}
+    order::Int
+    epsilon::T
+    kd::T
+    deep::Bool
+    exact::Bool
+    c0::T
+    S::T
+    T_param::T
+    max_steepness::T
+    surface_shift::T
+    potential_energy_density::T
+    kinetic_energy_density::T
+    impulse_density::T
+end
+
+struct LagrangianRepresentation{T<:AbstractFloat} <: AbstractWaveRepresentation{T}
+    formulation::Symbol
+    order::Int
+    epsilon::T
+    buldakov_ke::T
+    kd::T
+    deep::Bool
+    c0::T
+    S::T
+    T_param::T
+    K_surface::T
+    potential_energy_density::T
+    kinetic_energy_density::T
+    impulse_density::T
+end
+
 # --- Diagnostics, wave state, and branch containers ---
 
 """
@@ -800,17 +1096,20 @@ Base.eltype(::SteadyWaveDiagnostics{T}) where {T} = T
 """
     PeriodicWave{T<:AbstractFloat, R<:AbstractWaveRepresentation{T}} <: WaterWaveBase.AbstractWaveState{1, T}
 
-Immutable container for a computed steady periodic gravity wave.
+Immutable container for a computed steady periodic water wave.
 
 Fields store the resolved [`SteadyWaveProblem`](@ref), solver configuration, physical
-scales (`k`, `wavelength`, `period`, `height`, `depth`, `gravity`, `density`, `center`),
-kinematic constants (`speed`, `eulerian_current`, `stokes_current`, `mean_fluid_speed`,
-`stokes_speed`, `wave_volume_flux`, `volume_flux`, `bernoulli`, `bed_bernoulli`,
-`bed_variance`), method-specific representation, uniformly sampled surface fields
-on `[0, λ)`, and [`SteadyWaveDiagnostics`](@ref). In the moving coordinate
-`X = x − center − c t`, the signed elevations `crest = η(0) ⩾ 0` and
-`trough = η(π/k) ⩽ 0` satisfy `crest − trough = height`.
-Use [`invariants`](@ref),
+scales (`k`, `wavelength`, `period`, `height`, `depth`, `gravity`, `density`,
+`surface_tension`, `vorticity`, `center`), kinematic constants (`speed`,
+`eulerian_current`, `stokes_current`, `mean_fluid_speed`, `stokes_speed`,
+`wave_volume_flux`, `volume_flux`, `bernoulli`, `bed_bernoulli`, `bed_variance`),
+method-specific representation, sampled surface fields over one period, and
+[`SteadyWaveDiagnostics`](@ref). In the moving coordinate `X = x − center − c t`, the
+signed elevations `crest` and `trough` record the true maximum and minimum surface
+elevations over one period (located at `X = 0` and `X = π/k` for monotone pure-gravity
+waves, and at interior extrema when capillary dimples or secondary troughs appear);
+`crest − trough` matches the prescribed `height` to solver tolerance, with any discrepancy
+reported in `w.diagnostics.height_residual`. Use [`invariants`](@ref),
 [`conformal_diagnostics`](@ref), [`sample_uniform`](@ref), [`bulk_fields`](@ref),
 [`streamline`](@ref), and [`stokes_drift`](@ref) to query derived quantities.
 
@@ -839,6 +1138,8 @@ struct PeriodicWave{T<:AbstractFloat, R<:AbstractWaveRepresentation{T}} <: Water
     depth::T
     gravity::T
     density::T
+    surface_tension::T
+    vorticity::T
     center::T
     speed::T
     eulerian_current::T

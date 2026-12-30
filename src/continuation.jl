@@ -37,7 +37,7 @@ function _cf_stages(solver, D::T, stages) where {T}
 end
 function _cf_branch_problem(p::SteadyWaveProblem{T},s) where {T}
     return SteadyWaveProblem{T}(2s/p.k,p.depth,p.wavelength,p.k,nothing,:wavelength,
-        p.current,p.current_type,p.gravity,p.density,p.center,p.samples,p.root,p.bracket,
+        p.current,p.current_type,p.gravity,p.density,p.surface_tension,p.vorticity,p.center,p.samples,p.root,p.bracket,
         p.regime_check,p.precision_bits,p.box)
 end
 function _cf_metric(op)

@@ -49,4 +49,6 @@ Return to P2 and compute P1 with zero Eulerian current. Use the passage integral
 
 At the surface and bed of each tank the particle returns to its initial elevation. The unwrapped displacement satisfies `cT_L − Δx = λ` and `Δx/T_L` agrees with `lab_drift` within `10⁻¹¹`. Only the P2 bed drift is negative among these four measurements.
 
+[Two-period fluid particle trajectories in P1 (open channel, ū₁ = 0) and P2 (closed tank, ū₂ = 0) at surface, mid-depth, and bed, accumulated horizontal displacements 10² Δx/d showing forward motion throughout P1 versus backward bed migration in P2, and material versus local vertical acceleration beneath the crest of M55.](@animation:anim-tut-continuation-drift)
+
 The final 256 samples belong to P2. Keep `eta`, `psi_periodic` and `flux` on the grid without a repeated endpoint. Store the signed Eulerian current, about `−0.0110894`, separately. At time zero with a crest at the origin the full surface velocity potential is `psi = psi_periodic + U x`. The field `streamfunction` in `bulk_fields` is a separate quantity. See the [conventions](conventions.md) for other times and crest locations.

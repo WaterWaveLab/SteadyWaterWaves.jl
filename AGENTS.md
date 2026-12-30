@@ -20,9 +20,12 @@ mass-transport Stokes current `ū₂` (zero in a closed laboratory wave tank).
 
 Every `SteadyWaveProblem{T}` accepts either `wavelength` (or `wavenumber`) or
 observed `period`, together with either `height` or dimensionless `steepness =
-k H_w / 2`, plus `current` and `current_type` (`:eulerian` or `:stokes`).
-Giving a nonzero `current` requires specifying `current_type` explicitly so the
-two physical current definitions are never confused.
+k H_w / 2`, plus `current` and `current_type` (`:eulerian` or `:stokes`),
+`surface_tension` (`σ ⩾ 0` in N/m, allowing `gravity = 0` for pure capillary
+waves), and `vorticity` (linear shear rate `Ω` in `U_bg(z) = U + Ω z` with
+scalar curl `w_x − u_z = −Ω`, matching `ConformalWaterWaves.jl`). Giving a
+nonzero `current` requires specifying `current_type` explicitly so the two
+physical current definitions are never confused.
 
 ## Choosing a solver and enforcing regime guardrails
 
@@ -50,6 +53,29 @@ two physical current definitions are never confused.
   waves (`λ / d ⩾ 1000`) avoid elliptic cancellation, with optional three-term
   Aitken acceleration on global integrals. Strict regime checking enforces
   `SU ⩾ 1/2`, `m ⩾ 0.9`, and `H_w / d ⩽ 0.6`.
+- **Capillary–gravity waves, exact Crapper waves, and Wilton ripples
+  (`CrapperSolver`, `WiltonSolver`, `crapper_wave`, `capillary_gravity_wave`,
+  `wilton_ripple`)**: exact deep-water Crapper waves up to self-contact
+  (`crapper_contact_parameter`), conformal capillary–gravity waves tracking
+  true continuous elevation extrema, exact `1:M` resonant tensions
+  (`wilton_resonance_tension`), and asymptotic plus exact conformal `:elevation`
+  and `:depression` Wilton branches.
+- **Constant-vorticity waves (`vorticity_wave`, `stagnation_points`)**:
+  unified conformal strip solver on a linear shear current `U_bg(z) = U + Ω z`
+  (curl `w_x − u_z = −Ω`), resolving overhanging profiles (`surface_nodes`
+  returns the folded curve; single-valued queries raise
+  `OverturningSurfaceError`), interior Kelvin cat's-eye centres and saddles
+  (`stagnation_points`), and signed-parameter continuation via `trace_branch`.
+- **Exact Gerstner and secular-free Lagrangian waves (`GerstnerSolver`,
+  `LagrangianSolver`, `gerstner_wave`, `lagrangian_wave`, `lagrangian_map`)**:
+  exact deep-water rotational Gerstner waves (`I = 0`, `K = V = S_xx`,
+  `F = c K`), corrected finite-depth third-order Gerstner-like waves,
+  seventh-order deep and corrected third-order finite-depth Clamond waves, and
+  fifth-order deep Buldakov waves with direct `O(1)` `lagrangian_map` evaluation.
+- **Clean-room Fenton file interchange (`read_fenton_data`,
+  `write_fenton_data`, `write_fenton_solution`, `read_fenton_solution`)**:
+  readers and writers for eight-line `DATA.DAT` input decks and Table 7-1 plus
+  Appendix B.6 dimensionless `(B_j, E_j)` solution tables.
 
 ## Nineteen global wave integrals, subsurface fields, and precision
 

@@ -525,6 +525,8 @@ function _cn_formal_integrals(el, n, DU)
 end
 
 function _solve_cnoidal(p::SteadyWaveProblem{T}, sol::CnoidalSolver; seed = nothing) where {T}
+    iszero(p.surface_tension) && iszero(p.vorticity) || throw(ArgumentError(
+        "CnoidalSolver supports pure irrotational gravity waves (surface_tension = 0, vorticity = 0). Use ConformalSolver, capillary_gravity_wave, or vorticity_wave instead."))
     d, H, g = p.depth, p.height, p.gravity
     if isinf(d) || (p.regime_check === :strict && p.specification === :wavelength)
         _enforce_cnoidal_regime(H, something(p.wavelength, d), d, nothing, p.regime_check)

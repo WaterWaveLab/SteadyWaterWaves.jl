@@ -2,11 +2,11 @@
 #import "/WaterWaveDocs/manual.typ": *
 #set par(leading: 0.46em)
 #pagebreak(weak: true)
-= Four worked tutorials <sec-tutorials>
+= Seven worked tutorials <sec-tutorials>
 
 How much can a single measurement tell us about a wave? A speed can conceal an error in crest height, a period can correspond to two wavelengths, and a particle can move backwards beneath a forward travelling crest. Each calculation begins with a prediction that a second observation can test.
 
-Run the five blocks of each tutorial in order in one Julia session with `SteadyWaterWaves` and `WaterWaveBase`. The first tutorial also uses `DoubleFloats`. An assertion compares quantities in the units of that calculation. The tolerances below describe these examples.
+Run the five blocks of each tutorial in order in one Julia session with `SteadyWaterWaves` and `WaterWaveBase`. Tutorials 1 and 5 also use `DoubleFloats`. An assertion compares quantities in the units of that calculation. The tolerances below describe these examples.
 
 == Resolve a steep crest <sec-tut-ssgw>
 
@@ -26,6 +26,8 @@ Run the five blocks of each tutorial in order in one Julia session with `SteadyW
 
 #example("tut_ssgw-4")
 
+#animation("anim-tut-ssgw-crest", placement: none, caption: [Crest-centred deep-water profiles and cosine spectra at $s=0.20, 0.35, 0.42$ from the 36-frame steepening sequence. The uniform 64-node grid stalls against its Nyquist cutoff $j=32$ and overpredicts the sharp crest, whereas the Möbius-clustered 512-node grid resolves the spectrum down to machine precision.]) <fig-anim-tut-ssgw-crest>
+
 *Prepare a dimensional swell.* For a height of 3 m, a depth of 15 m and a wavelength of 120 m, the wavelength times the mean energy per unit area gives about 1.329 MJ per metre of crest. Check momentum in the same way. Sample one wavelength on 256 equally spaced physical points, omitting the repeated endpoint. With the crest at the first point the trough is at index 129. The flux $w-u eta_x$ has zero mean even though it varies along the wave.
 
 #example("tut_ssgw-5")
@@ -40,6 +42,8 @@ Run the five blocks of each tutorial in order in one Julia session with `SteadyW
 *Impose the measured current.* Start the stream-function calculation of @Rienecker1981 and @Fenton1988 with 32 modes. In P1 a fixed meter below the trough reads zero on average. In P2 the whole section carries zero net transport. The return flow in P2 shortens the wavelength from about $9.689690$ to $9.559407$ depths. The impulse then vanishes while the kinetic energy stays positive. Supply each recovered wavenumber to the conformal solver and check the speed and crest independently. See @sec-fourier.
 
 #example("tut_fourier_currents-2")
+
+#animation("anim-tut-fourier-currents", placement: none, caption: [One wave period in an open channel (P1, $macron(u)_1=0$) and a closed tank (P2, $macron(u)_2=0$) at $H_w/d=0.30$ and $tau sqrt(g/d)=10$. Subsurface velocity arrows and period-averaged Lagrangian drift profiles show forward motion throughout P1 and a compensating return flow near the bed in P2.]) <fig-anim-tut-fourier-currents>
 
 *Interpret a failed inversion.* In deep water take $H_w=0.008$ and $tau=8 pi/3$. The linear dispersion curve at $U=-0.25$ intersects the observed frequency twice, at $k=1$ and $k=9$. At $U=-0.4$ it lies entirely below the observation. The field `reason` distinguishes `:ambiguous` from `:blocking`. A crest spacing can resolve the first ambiguity.
 
@@ -71,6 +75,8 @@ The fifth-order errors in speed and crest are all below $2 times 10^(-5)$ in abs
 *Try each series outside its range.* Set $H_w=0.25$. The Stokes approximation at $lambda=20$ has $"SU" approx 1.2665$. The cnoidal approximation at $lambda=2 pi$ has $"SU"=0.125$. Expect `WaterWaveBase.RegimeValidityError` in both cases. Suppress the check once to see why it matters. The fifth-order Stokes crest at 20 depths is in error by about 77.5 percent.
 
 #example("tut_asymptotics-3")
+
+#animation("anim-tut-stokes-cnoidal", placement: none, caption: [Surface profiles and relative speed and crest errors across wavelengths $lambda/d$ from $2$ to $100$ at fixed height $H_w/d=0.25$. Fifth-order Stokes theory loses accuracy past the Stokes--Ursell boundary $"SU"=1/2$ ($lambda/d=4 pi$), where fifth-order cnoidal theory matches the exact Euler reference.]) <fig-anim-tut-stokes-cnoidal>
 
 *Change the expansion and preserve the period.* On that same wave the signed cnoidal crest error is about $-6.1124 times 10^(-6)$ in depth units. Test Aitken acceleration separately on C100 as in @Fenton1999b. Both speed and crest improve for this example.
 
@@ -109,4 +115,81 @@ Use the separate wave M55 with $k d=1$ and $H_w/d=0.55$ for a probe at $(0,-0.5)
 
 #example("tut_continuation_kinematics-5")
 
+#animation("anim-tut-continuation-drift", placement: none, caption: [Two-period particle trajectories in P1 (open channel, $macron(u)_1 = 0$) and P2 (closed tank, $macron(u)_2 = 0$) at surface, mid-depth, and bed, accumulated horizontal displacements $10^2 Delta x/d$ showing backward bed drift in P2, and material versus local vertical acceleration beneath the crest of M55.]) <fig-anim-tut-continuation-drift>
+
 Keep the 256 samples of P2 without duplicating the endpoint. Save the periodic potential and the Eulerian current separately. The current contributes $U x$ to the potential at time zero with the crest at the origin. Dropping that contribution would erase the return flow.
+
+#pagebreak(weak: true)
+== Fold a capillary trough and separate two Wilton branches <sec-tut-capillary-wilton>
+
+*Predict two geometric thresholds and one resonance.* Set $k = rho = 1$ with zero Eulerian current; take $g = 0, sigma = 1$ for pure capillary waves and $g = 1$ when gravity acts. In the exact capillary wave of @Crapper1957, the horizontal stretch $A = partial(k x)/partial theta$ vanishes first when $1 - a^2 = 2 a$, giving overhang onset at $a = sqrt(2) - 1$ ($H_w/lambda = 2/pi$), while self-contact occurs at $a_star approx 0.45467002$ ($H_w/lambda approx 0.72976423$). Restoring gravity, equate the linear speeds of harmonics $k$ and $2 k$ following @Trichtchenko2016 and @Wilton1915 to predict the $1:2$ resonant surface tension $sigma_2 = 0.5$ in deep water and $0.23968257$ at $k d = 1$. See @sec-capillary-wilton.
+
+#example("tut_capillary_wilton-1")
+
+*Recover the folded trough.* Compare $a = 0.20$ with $a = 0.45$. Beyond $a = sqrt(2) - 1$ the surface overhangs, so `surface_elevation` raises `OverturningSurfaceError` while `surface_nodes` preserves the complete parametric curve in order. Both sides of the fold satisfy the exact identities of @thm-crapper: $I = -c m$, $K = 4 a^2/(1 - a^4)$, $E_"cap" = 4 a^2/(1 - a^2)$, and $S_"ex" = -E_"cap"$.
+
+#example("tut_capillary_wilton-2")
+
+*Find the actual height.* At $k d = 1$, $tau = 0.2$, and $s = 0.1$, the difference between the symmetry endpoints $theta = 0$ and $theta = pi$ is only $0.103666$, far short of $H_w = 0.2$. Bracketing the interior extrema at $theta approx 0.851811$ and $2.334458$ recovers the exact height, and the first cosine moment of @eq-clamond-51 (#cite(<Clamond2018a>, supplement: [Eq. (5.1)])) vanishes within $10^(-12)$.
+
+#example("tut_capillary_wilton-3")
+
+*Distinguish two waves at the same amplitude.* Prescribe the physical first harmonic $e$ with `physical_amplitude` to compare the elevation and depression branches of @McGoldrick1970 and @Vanden-Broeck2010 in deep water and at $k d = 1$. Halving $e$ from $0.01$ to $0.005$ reduces the second-order profile discrepancies by factors near $8$ ($O(e^3)$) and the deep third-order discrepancies by factors near $16$ ($O(e^4)$) against exact conformal solves.
+
+#example("tut_capillary_wilton-4")
+
+#animation("anim-capillary-wilton", placement: none, caption: [Crapper trough folding from $a = 0.05$ through vertical tangency $a = sqrt(2) - 1$ to $a = 0.4545$, paired with deep-water $1:2$ Wilton elevation and depression branches separating as the physical first harmonic $e$ increases from $0.01$ to $0.15$.]) <fig-anim-capillary-wilton>
+
+*Test the solver against the exact wave.* Prescribe the $a = 0.20$ height to both `CrapperSolver` and `ConformalSolver` with gravity switched off, then re-solve both with `refine_precision` in `Double64`. The common speed is $0.960768922831$, and the extended-precision speed difference and Bernoulli defect fall below $10^(-26)$.
+
+#example("tut_capillary_wilton-5")
+
+#pagebreak(weak: true)
+== Trace an overhanging shear wave and a Kelvin cat's eye <sec-tut-vorticity>
+
+*Predict which way the speed changes.* Set $k = g = rho = 1$ with background current $U_"bg" (z) = Omega z$ and scalar curl $w_x - u_z = -Omega$ (@Choi2009a). At $k d = 1$, solving $L(k) c^2 + Omega c = g$ gives linear speeds $0.571359$ for $Omega = 1$, $1.332953$ for $Omega = -1$, and $6.963713$ for $Omega = -9$ (below the bed current of $9$, allowing interior flow reversal). See @sec-vorticity.
+
+#example("tut_vorticity-1")
+
+*Check finite waves against two independent integrals.* Compute the two finite-depth benchmarks of #cite(<DaSilva1988>, supplement: [Fig. 3]) ($s = 0.06, Omega = 1$ and $s = 0.25, Omega = -1$), subtracting the undisturbed shear flow as in @Simmen1985. Both speeds ($0.588263329$ and $1.358076817$) exceed linear theory, and all eight excess invariants of @thm-vorticity-integrals match independent two-dimensional strip quadrature within $10^(-10)$.
+
+#example("tut_vorticity-2")
+
+*Trace the fold without losing a flank.* In deep water at $Omega = +2.5$, select the leftward wave (`direction = -1`, reflecting #cite(<Dyachenko2019>, supplement: [Fig. 7])) and step in height from $H_w/lambda = 0.75$ to $0.87$. The stretch $min A$ turns negative between $0.77$ and $0.79$, reaching $c_e = -9.90442712$ and $min A = -0.14982923$ at $0.87$. Single-valued elevation queries raise `OverturningSurfaceError`, while `surface_nodes` preserves the folded boundary in curve order.
+
+#example("tut_vorticity-3")
+
+*Test whether the cat's eye reaches the bed.* At $k d = 1$, $Omega = -9$, and $H_w/lambda = 0.09$ (#cite(<Ribeiro2017>, supplement: [Fig. 3])), the wave travels at $c_e = 7.05425007$. Calling `stagnation_points` locates the elliptic centre at $(0, -0.594335)$ and the hyperbolic saddle at $(pi, -0.989399)$, both with scalar curl $+9$. The saddle sits $0.010601$ above $z = -1$, leaving an open passage beneath the closed eddy.
+
+#example("tut_vorticity-4")
+
+#animation("anim-vorticity-catseye", placement: none, caption: [Deep-water overhanging shear waves growing from $H_w/lambda = 0.55$ to $0.87$ at $Omega = +2.5$ alongside moving-frame particle trajectories inside the finite-depth Kelvin cat's eye ($k d = 1$, $Omega = -9$), showing trapped orbits around the centre, a passing surface tracer, and a tracer threading the $0.0106$ clearance beneath the near-bed saddle.]) <fig-anim-vorticity-catseye>
+
+*Add surface tension and repeat the check.* At $k d = 1$, $Omega = 0.4$, $tau = 0.36$, and $s = 0.05$, the curved surface adds capillary energy $E_"cap" approx 0.000232195$, and all eight excess invariants agree with independent strip quadrature to within $10^(-10)$.
+
+#example("tut_vorticity-5")
+
+#pagebreak(weak: true)
+== Track Lagrangian particles and exchange Fenton files <sec-tut-lagrangian-fenton>
+
+*Predict where a particle returns.* Set $k = g = rho = 1$ and evaluate the exact deep-water rotational trochoid of @Gerstner1809 and @Bennett2006a at steepness $epsilon = 0.5$ (@Henry2008, @sec-lagrangian). Calling `lagrangian_map` at $beta = -0.5$ confirms the closed circular orbit of radius $q/k$, positive Jacobian $J = 1 - q^2$, non-constant vorticity $omega = 2 k c q^2/J$, zero Stokes drift, and exact global invariants $I = 0$, $K = V = S_(x x) = 7/128$, $E = 7/64$, and $F = c K$ verified against independent quadrature.
+
+#example("tut_lagrangian_fenton-1")
+
+*Distinguish a wave period from a particle passage.* At deep-water steepness $0.2$, compare the seventh-order Lagrangian series of @Clamond2007a, the fifth-order midpoint map of @Buldakov2006, and the fifth-order Eulerian series of @Fenton1985 (@Stokes1847) against the converged conformal wave of @Clamond2018b ($c_e approx 1.020203$, crest $0.221159$). All three speed errors fall below $0.04%$, and `particle_trajectory` recovers the exact per-passage drift in $O(1)$ operations per timestamp.
+
+#example("tut_lagrangian_fenton-2")
+
+#animation("anim-lagrangian-orbits", placement: none, caption: [Two-passage particle paths at steepness $0.35$ and labels $k beta = 0, -0.5, -1.2$. Exact Gerstner circles close with zero drift on the left, while seventh-order Clamond orbits on the right drift forwards fastest at the free surface.]) <fig-anim-lagrangian-orbits>
+
+*Check a printed profile against its prescribed height.* At $k d = pi/4$ and $epsilon = pi/20$ (#cite(<Clamond2007a>, supplement: [Figs. 4--6])), the corrected third-order irrotational surface @eq-clamond-73b and the finite-depth Gerstner-like wave (Fig. 6) both reproduce $H_w/d = 0.4$ identically (whereas the printed Eq. (7.3b) gives $0.52539$). The irrotational surface particle advances by $0.25469$ per passage while the Gerstner-like particle closes its orbit.
+
+#example("tut_lagrangian_fenton-3")
+
+*Read two wave specifications.* Parse Fenton's finite-depth Table 6-1 example ($H_w/d = 0.5$, $lambda/d = 10$, $N = 20$) and a deep-water negative-height record ($-H_w/lambda = -0.05$) with `read_fenton_data` (@Fenton2015), solve both with the Fourier method of @Rienecker1981 and @Fenton1988, and round-trip the decks through `write_fenton_data`.
+
+#example("tut_lagrangian_fenton-4")
+
+*Recover the finite-depth surface.* Export the refined finite-depth solution via `write_fenton_solution` in both flat (`flat = true`) and aligned (`flat = false`) layouts, parse both back with `read_fenton_solution`, check all nineteen $(k d)^p$ Table 7-1 scaling ratios (@sec-fenton-io), and verify that the cosine sum @eq-fenton-reconstruct with half-weight Nyquist $E_N/2$ recovers the free surface to within $10^(-12)$ across 257 points.
+
+#example("tut_lagrangian_fenton-5")

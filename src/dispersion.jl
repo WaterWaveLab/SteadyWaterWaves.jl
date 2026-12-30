@@ -14,6 +14,43 @@ function _linear_phase_speed(k::T, d::T, g::T) where {T<:AbstractFloat}
     return sqrt(g*tanh(y)/k)
 end
 
+# General linear intrinsic phase speed c_e for gravity g, surface tension σ,
+# density ρ, and constant linear shear vorticity Ω (U_bg(z) = U + Ω z, curl = -Ω),
+# solving c_e^2 + (Ω / k) tanh(kd) c_e - (g / k + (σ / ρ) k) tanh(kd) = 0,
+# matching ConformalWaterWaves.dispersion_frequency identically.
+function _linear_phase_speed(
+    k::T, d::T, g::T, σ::T, ρ::T, Ω::T = zero(T);
+    direction::Int = 1,
+) where {T<:AbstractFloat}
+    direction in (-1, 1) || throw(ArgumentError("Give direction +1 or -1 (got $direction)."))
+    if iszero(σ) && iszero(Ω)
+        return direction == 1 ? _linear_phase_speed(k, d, g) : -_linear_phase_speed(k, d, g)
+    end
+    y = k * d
+    th = isinf(d) ? one(T) : tanh(y)
+    # Overflow- and cancellation-safe evaluation of (g/k + (σ/ρ) k) * th:
+    restoring = if !isinf(d) && y < sqrt(eps(T))
+        (g + (σ / ρ) * k^2) * d * (one(T) - y^2 / 3)
+    else
+        (g / k + (σ / ρ) * k) * th
+    end
+    shift = if !isinf(d) && y < sqrt(eps(T))
+        (Ω * d / 2) * (one(T) - y^2 / 3)
+    else
+        (Ω / (2 * k)) * th
+    end
+    root_r = sqrt(max(zero(T), restoring))
+    if direction == 1
+        return shift >= zero(T) ?
+            (iszero(restoring) ? zero(T) : restoring / (shift + hypot(shift, root_r))) :
+            (-shift + hypot(shift, root_r))
+    else
+        return shift <= zero(T) ?
+            (iszero(restoring) ? zero(T) : -restoring / (-shift + hypot(shift, root_r))) :
+            (-shift - hypot(shift, root_r))
+    end
+end
+
 function _linear_group_speed(k::T, d::T, g::T) where {T<:AbstractFloat}
     c = _linear_phase_speed(k,d,g)
     y = k*d
@@ -23,6 +60,29 @@ function _linear_group_speed(k::T, d::T, g::T) where {T<:AbstractFloat}
     end
     e = exp(-2y)
     return c/2 * (one(T) + 4*(y*e)/(-expm1(-4y)))
+end
+
+function _linear_group_speed(
+    k::T, d::T, g::T, σ::T, ρ::T, Ω::T = zero(T);
+    direction::Int = 1,
+) where {T<:AbstractFloat}
+    if iszero(σ) && iszero(Ω)
+        return direction == 1 ? _linear_group_speed(k, d, g) : -_linear_group_speed(k, d, g)
+    end
+    c = _linear_phase_speed(k, d, g, σ, ρ, Ω; direction)
+    ω = k * c
+    τ = σ / ρ
+    y = k * d
+    th = isinf(d) ? one(T) : tanh(y)
+    dt = if isinf(d)
+        zero(T)
+    else
+        e = exp(-2y)
+        d * (4 * e / (one(T) + e)^2)
+    end
+    denom = 2 * ω + Ω * th
+    numer = (th + k * dt) * (g + τ * k^2) + 2 * τ * k^2 * th - Ω * dt * ω
+    return numer / denom
 end
 
 _linear_observed_omega(k,d,g,U) = k * (_linear_phase_speed(k,d,g) + U)

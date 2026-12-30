@@ -291,7 +291,9 @@ end
 
 Return horizontal and upward free-surface velocities at the stored sample positions.
 
-The components `u` and `w` are in metres per second at laboratory time `t`.
+The components `u` and `w` are in metres per second at laboratory time `t`. At `t = 0`,
+the stored surface velocity samples are returned directly, including on overhanging
+parametric profiles.
 
 ```jldoctest
 julia> using SteadyWaterWaves
@@ -303,8 +305,12 @@ true
 ```
 """
 function surface_velocity(w::PeriodicWave{T}; t::Real=zero(T)) where {T}
-    f = sample_uniform(w,w.x_sample;t)
-    return (; u=f.u,w=f.w)
+    τ = _check_finite_real(T, t, "time")
+    if iszero(τ)
+        return (; u = copy(w.u_sample), w = copy(w.w_sample))
+    end
+    f = sample_uniform(w, w.x_sample; t = τ)
+    return (; u = f.u, w = f.w)
 end
 
 """
@@ -317,9 +323,12 @@ Give `x, z` in metres, an array of pairs or a two-row coordinate matrix.
 Each record contains `velocity`, material `acceleration`, Eulerian
 `local_acceleration`, dynamic `pressure`, hydrostatic-inclusive `gauge_pressure`,
 lab `potential`, moving `streamfunction` and the two rows of the velocity
-`gradient`. Pressure is in Pa. The streamfunction vanishes at the free surface
-for an exact wave. Points outside the fluid raise `DomainError`. The
-conformal formulas follow [Clamond (2018)](@cite:Clamond2018a).
+`gradient`. Pressure is in Pa. For constant-vorticity waves (`Ω ≠ 0`), `potential`
+stores the harmonic potential of the irrotational velocity component `u − Ω z`
+(so `∂φ/∂x = u − Ω z`), while rotational Gerstner waves return `NaN` for `potential`.
+The streamfunction vanishes at the free surface for an exact wave. Points outside
+the fluid raise `DomainError`. The conformal formulas follow
+[Clamond (2018)](@cite:Clamond2018a).
 
 ```jldoctest
 julia> using SteadyWaterWaves
@@ -386,13 +395,20 @@ end
 
 Trace a moving-frame streamline at a given laboratory time.
 
-The conformal level is the strip ordinate `β`, with surface zero and bed `−h`.
-For other finite-depth representations give minus the fraction of total
-discharge below the surface, from zero to `−1` at the bed. In deep water
-use `−k ψ_rel / c_e`. Supply `angles` in radians or a count `n` over one
-period. The arrays `x` and `z` contain physical coordinates in metres.
-The geometric surface always has level zero. A truncated series may leave
-a nonzero surface streamfunction, so an interior level unavailable in any
+The meaning of `level` depends on the representation:
+- Irrotational conformal and pure capillary waves: strip ordinate `β` from `0` at the
+  surface down to `−h` at the bed (or any `β ⩽ 0` in deep water).
+- Constant-vorticity conformal waves (`Ω ≠ 0`): normalized moving streamfunction
+  `−χ / Q` from `0` at the surface down to `−1` at a finite bed (or `−k χ / c_e` in deep
+  water when `Q` is infinite).
+- Material Gerstner and Lagrangian waves: dimensionless material ordinate `k β` (`⩽ 0`) in
+  deep water and `β / d ∈ [−1, 0]` at finite depth.
+- Fourier, Stokes, and cnoidal waves: `−ψ_rel / Q ∈ [−1, 0]` at finite depth and
+  `−k ψ_rel / c_e ⩽ 0` in deep water.
+
+Supply `angles` in radians or a count `n` over one period. The arrays `x` and `z` contain
+physical coordinates in metres. The geometric surface always has level zero. A truncated
+series may leave a nonzero surface streamfunction, so an interior level unavailable in any
 sampled column raises `DomainError`.
 
 ```jldoctest
@@ -405,6 +421,12 @@ true
 ```
 """
 function streamline(w::PeriodicWave{T},level::Real;angles=nothing,n::Int=129,t::Real=zero(T)) where {T}
+    r = w.representation
+    if r isa CrapperRepresentation || r isa CapillaryVorticityRepresentation || r isa WiltonRepresentation
+        return _streamline_cv(w, level; angles = angles, n = n, t = t)
+    elseif r isa GerstnerRepresentation || r isa LagrangianRepresentation
+        return _streamline_lag(w, level; angles = angles, n = n, t = t)
+    end
     β = _cf_level(w,level)
     τ = _check_finite_real(T,t,"time")
     θ = isnothing(angles) ? collect(range(-T(π),T(π);length=_check_positive_int(n,2,"n"))) :
@@ -487,14 +509,14 @@ end
 
 Compute Stokes drift relative to the Eulerian current and the mean lab velocity.
 
-The level convention follows [`streamline`](@ref). At finite depth the bed level
-is `-coefficients(w).strip_angle` for conformal waves and `-1.0` for Fourier,
-Stokes and cnoidal waves. Level zero follows the geometric surface, where
-the streamfunction vanishes only to truncation order for asymptotic waves.
-The particle passage time `passage_period` in seconds can differ from the
-wave period. The result also includes `displacement_per_passage` in metres,
-`stokes_drift` and `lab_drift` in metres per second, and `level`.
-The conformal evaluation follows the passage integral of
+The `level` convention follows [`streamline`](@ref). At finite depth the bed level
+is `-coefficients(w).strip_angle` for irrotational conformal waves and `-1.0` for
+constant-vorticity conformal, Fourier, Stokes, cnoidal, and material Lagrangian waves.
+Level zero follows the geometric surface, where the streamfunction vanishes only to
+truncation order for asymptotic waves. The particle passage time `passage_period` in
+seconds can differ from the wave period. The result also includes
+`displacement_per_passage` in metres, `stokes_drift` and `lab_drift` in metres per
+second, and `level`. The conformal evaluation follows the passage integral of
 [Williams (1981)](@cite:Williams1981).
 
 ```jldoctest
@@ -507,6 +529,12 @@ true
 ```
 """
 function stokes_drift(w::PeriodicWave{T},level::Real=zero(T)) where {T}
+    r = w.representation
+    if r isa CrapperRepresentation || r isa CapillaryVorticityRepresentation || r isa WiltonRepresentation
+        return _stokes_drift_cv(w, level)
+    elseif r isa GerstnerRepresentation || r isa LagrangianRepresentation
+        return _stokes_drift_lag(w, level)
+    end
     β = _cf_level(w,level)
     ce = w.mean_fluid_speed
     if w.representation isa ConformalRepresentation
@@ -585,8 +613,9 @@ function _cf_invert_time(r,β,c,goal::T) where {T}
     _cf_fail(:trajectory,"Particle time inversion failed.",r.M,err)
 end
 function _complete_passages(q::T) where {T}
-    tol = max(T(1e-10),256eps(T))*max(one(T),abs(q))
-    return trunc(Int,q+copysign(tol,q))
+    r = round(q)
+    tol = min(T(0.05), max(T(1e-10), T(16) * eps(T) * max(one(T), abs(q))))
+    return abs(q - r) <= tol ? trunc(Int, r) : trunc(Int, q)
 end
 
 function _cf_trajectory(w,x0,z0,t::Vector{T}) where {T}
@@ -705,19 +734,22 @@ end
 
 Follow a particle from its laboratory position at time zero to the requested times.
 
-The result contains `t` in input order, unwrapped `x` and `z` in metres, the
-initial level `beta`, signed complete `passages` and a maximum `residual`.
-Conformal waves use the time integral of [Williams (1981)](@cite:Williams1981)
-and report the time inversion error in seconds. Fourier, Stokes and cnoidal
-waves use adaptive fourth-order Runge–Kutta steps and report the maximum
-change in streamfunction at the requested times in square metres per second.
-This diagnostic does not bound the horizontal position error.
+The result contains `t` in input order, unwrapped `x` and `z` in metres, the initial level
+`beta` (in the same convention as [`streamline`](@ref); constant-vorticity conformal waves
+also expose `strip_beta` for the conformal strip ordinate), signed complete `passages`, and
+a maximum `residual`. The meaning and units of `residual` depend on the representation:
+irrotational conformal waves use the time integral of [Williams (1981)](@cite:Williams1981)
+and report the time inversion error in seconds; Fourier, Stokes, cnoidal, and
+constant-vorticity waves integrate with adaptive fourth-order Runge–Kutta steps and report
+the maximum change in moving streamfunction in square metres per second; material Gerstner
+and Lagrangian waves evaluate the closed-form material map directly and report the initial
+position inversion error in metres.
 
-The finite-depth bed has level `-coefficients(w).strip_angle` for conformal
-waves and `-1.0` otherwise. Surface particles follow the geometric boundary
-at level zero. For truncated asymptotic series the free-surface streamfunction
-vanishes only through the retained order. Exterior initial points raise
-`DomainError` outside the boundary tolerance.
+The finite-depth bed has level `-coefficients(w).strip_angle` for irrotational conformal
+waves and `-1.0` for constant-vorticity, Fourier, Stokes, cnoidal, and material waves.
+Surface particles follow the geometric boundary at level zero. For truncated asymptotic
+series the free-surface streamfunction vanishes only through the retained order. Exterior
+initial points raise `DomainError` outside the boundary tolerance.
 
 ```jldoctest
 julia> using SteadyWaterWaves
@@ -734,7 +766,14 @@ function particle_trajectory(w::PeriodicWave{T},x0::Real,z0::Real,times::Abstrac
     x = _check_finite_real(T,x0,"initial x")
     z = _check_finite_real(T,z0,"initial z")
     t = [_check_finite_real(T,j,"time") for j in times]
-    return w.representation isa ConformalRepresentation ?
-        _cf_trajectory(w,x,z,t) : _cf_rk4(w,x,z,t)
+    r = w.representation
+    if r isa ConformalRepresentation
+        return _cf_trajectory(w,x,z,t)
+    elseif r isa CrapperRepresentation || r isa CapillaryVorticityRepresentation || r isa WiltonRepresentation
+        return _particle_trajectory_cv(w,x,z,t)
+    elseif r isa GerstnerRepresentation || r isa LagrangianRepresentation
+        return _particle_trajectory_lag(w,x,z,t)
+    end
+    return _cf_rk4(w,x,z,t)
 end
 

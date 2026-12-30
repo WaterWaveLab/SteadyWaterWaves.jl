@@ -39,6 +39,10 @@ Start at 256 nodes and allow the Möbius change of angle of [Lushnikov2017](@cit
 
 Here the two solves finish at 512 and 1024 nodes. The refined crest differs from the coarse one by more than `10⁻³`. The two refined speeds agree within `10⁻¹³` at about `1.089579215456`, and the extended precision Bernoulli defect falls below `10⁻²⁶`. These checks apply to this wave and these grids.
 
+[Crest-centred deep-water profiles and cosine spectra as steepness increases from s = 0.05 to s = 0.42. The uniform 64-node grid stalls against its Nyquist cutoff j = 32 and misses the sharp crest, whereas the Möbius-clustered 512-node grid resolves the profile down to machine precision.](@animation:anim-tut-ssgw-crest)
+
+For a systematic comparison across four precisions and four depths, see the [conformal SSGW guide](ssgw.md).
+
 ## Resample a swell in metres
 
 Now compute a different wave with height `H_w = 3 m`, wavelength `λ = 120 m` and depth `d = 15 m`. Multiply the mean energy and impulse per unit area by the wavelength to compare them with the totals returned by `WaterWaveBase`. For all four methods these totals use `evaluation = :reported`. Expect about 1.329 MJ/m of energy and 119152.92 kg/s of momentum per metre of crest.

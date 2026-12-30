@@ -350,7 +350,7 @@ function _cf_wave(p, solver, k::T, data; bracket=p.bracket, outer=0) where {T}
         p.regime_check,String[],_precision_bits(T),false,checks)
     x, η, ψ, ψp, u, wz, flux = ntuple(_ -> Vector{T}(undef,ns),7)
     wave = PeriodicWave{T,typeof(r)}(prob,solver,:conformal,k,λ,τ,p.height,d,g,p.density,
-        p.center,speed,eulerian_current,stokes_current,ce,cs,J,isinf(d) ? nothing : cs*d,
+        p.surface_tension,p.vorticity,p.center,speed,eulerian_current,stokes_current,ce,cs,J,isinf(d) ? nothing : cs*d,
         head,isinf(d) ? nothing : head+g*d,variance,a,trough,r,x,η,ψ,ψp,u,wz,flux,diag)
     for i in eachindex(x)
         x[i] = λ*(T(i-1)/ns)

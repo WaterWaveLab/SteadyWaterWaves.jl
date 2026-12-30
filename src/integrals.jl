@@ -13,10 +13,12 @@ function _resolved_problem(
     nsamp::Int = p.samples,
 ) where {T<:AbstractFloat}
     λ = T(2) * T(π) / k
-    box = WaterWaveBase.PeriodicBoxDomain{1, T}((λ,), (nsamp,), p.depth, p.gravity, p.density)
+    box = iszero(p.gravity) ? nothing :
+          WaterWaveBase.PeriodicBoxDomain{1, T}((λ,), (nsamp,), p.depth, p.gravity, p.density)
     return SteadyWaveProblem{T}(
         p.height, p.depth, λ, k, period, p.specification,
-        p.current, p.current_type, p.gravity, p.density, p.center,
+        p.current, p.current_type, p.gravity, p.density,
+        p.surface_tension, p.vorticity, p.center,
         nsamp, p.root, p.bracket, p.regime_check, p.precision_bits, box,
     )
 end
@@ -334,32 +336,31 @@ end
 """
     invariants(w::PeriodicWave; frame = :lab, evaluation = :reported)
 
-Compute all nineteen global periodic wave quantities on the shared still-water datum (`z = 0`,
+Compute the global periodic wave quantities on the shared still-water datum (`z = 0`,
 bed `z = −d`) in SI units (or the units of `w.gravity` and `w.density`).
 
-The nineteen fields follow Table 7-1 of [Fenton (2015)](@cite:Fenton2015) reconciled with
+The nineteen core fields follow Table 7-1 of [Fenton (2015)](@cite:Fenton2015) reconciled with
 [Longuet-Higgins (1975)](@cite:Longuet-Higgins1975) and Appendix B of
 [Clamond and Dutykh (2018)](@cite:Clamond2018b), correcting the nonzero-current bed
 mean-square velocity label of [Rienecker and Fenton (1981)](@cite:Rienecker1981) and
-[Fenton (1988)](@cite:Fenton1988). The returned named tuple stores `depth`, `wavelength`,
-`height`, `period`, `speed`, `eulerian_current`, `stokes_current`, `mean_fluid_speed`,
-`wave_volume_flux`, `bernoulli` (`r = B / 2`), `volume_flux` (`Q`), `bed_bernoulli`
-(`R = r + g d`), `momentum_flux` (`S`), `impulse` (`I`), `kinetic_energy` (`K`),
-`potential_energy` (`V`), `bed_velocity_mean_square` (`⟨u_b²⟩ = D_b + U²`),
-`radiation_stress` (`S_xx`), and `wave_power` (`F`).
+[Fenton (1988)](@cite:Fenton1988): `depth`, `wavelength`, `height`, `period`, `speed`,
+`eulerian_current`, `stokes_current`, `mean_fluid_speed`, `wave_volume_flux`,
+`bernoulli` (`r = B / 2`), `volume_flux` (`Q`), `bed_bernoulli` (`R = r + g d + Ω Q`),
+`momentum_flux` (`S`), `impulse` (`I`), `kinetic_energy` (`K`), `potential_energy` (`V`),
+`bed_velocity_mean_square` (`⟨u_b²⟩ = (U − Ω d)² + D_b`), `radiation_stress` (`S_xx`), and
+`wave_power` (`F`). Capillary, Wilton, and constant-vorticity representations append two
+additional fields (21 in total): `capillary_energy` (`E_cap`) and `excess_momentum_flux`.
 
-Pass `frame = :excess` to subtract flat-water uniform-current column totals (`ρ d U`,
-`ρ d U² / 2`, `ρ d U²`, `ρ d U³ / 2`) from `impulse`, `kinetic_energy`, `radiation_stress`,
-and `wave_power` (useful in deep water with a nonzero current, where full-column totals
-diverge). The default `evaluation = :reported` uses the represented surface moment
-and global identities. Pass `evaluation = :integrated` for independent adaptive periodic
-midpoint quadrature in `x` and multi-panel Gauss–Legendre quadrature in `z`. The two
-evaluations can differ by truncation terms for asymptotic waves.
-
-For cnoidal waves only, `evaluation = :formal` evaluates the order-truncated
-integral series of [Fenton (1979)](@cite:Fenton1979) in trough units before the
-current and frame conversions. The prescribed wave and current data stay fixed.
-Other representations raise `ArgumentError` for this choice. See
+Pass `frame = :excess` to subtract the undisturbed flat-water background column
+(`U_bg(z) = U + Ω z`) from `impulse`, `kinetic_energy`, `radiation_stress`, and
+`wave_power` (useful in infinite depth with a nonzero current or shear, where full-column
+laboratory totals diverge). The default `evaluation = :reported` uses the represented
+surface moments and exact global identities. Pass `evaluation = :integrated` for
+independent quadrature (adaptive periodic midpoints horizontally and Gauss–Legendre panels
+vertically, or conformal strip quadrature for capillary and constant-vorticity waves).
+The choice `evaluation = :formal` is available for cnoidal waves (order-truncated series of
+[Fenton (1979)](@cite:Fenton1979)) and Lagrangian/Gerstner waves (exact or formal series
+integrals), and raises `ArgumentError` for other representations. See
 [`conformal_diagnostics`](@ref) for the companion conformal crosswalk (`c_e`, `c_s`, `B`,
 `a_crest`, `b_trough`, `E`, `c_g`, `Sxx_CD`, `S_lab`, `bed_variance`).
 
@@ -379,6 +380,12 @@ function invariants(
     frame::Symbol = :lab,
     evaluation::Symbol = :reported,
 ) where {T<:AbstractFloat}
+    r_rep = w.representation
+    if r_rep isa CrapperRepresentation || r_rep isa CapillaryVorticityRepresentation || r_rep isa WiltonRepresentation
+        return _invariants_cv(w; frame = frame, evaluation = evaluation)
+    elseif r_rep isa GerstnerRepresentation || r_rep isa LagrangianRepresentation
+        return _invariants_lag(w; frame = frame, evaluation = evaluation)
+    end
     frame in (:lab, :excess) ||
         throw(ArgumentError("Give frame in (:lab, :excess), got :$frame."))
     evaluation in (:reported, :integrated, :formal) ||
@@ -549,14 +556,17 @@ Return the companion conformal diagnostic crosswalk reconciling [Clamond and Dut
 Appendix B with [Fenton (2015)](@cite:Fenton2015) Table 7-1.
 
 Includes intrinsic speeds `c_e` and `c_s`, doubled Bernoulli constant `B = 2 r`, crest
-elevation `a_crest`, trough depression `b_trough`, total mechanical energy `E = K + V`,
-energy-transport velocity `c_g = F / E`, both radiation-stress conventions (`S_xx` of
+elevation `a_crest`, trough depression `b_trough`, total mechanical energy
+`E = K + V + E_cap` (including capillary surface energy when present), energy-transport
+velocity `c_g = F / E`, both radiation-stress conventions (`S_xx` of
 [Longuet-Higgins (1975)](@cite:Longuet-Higgins1975) and `Sxx_CD = S_xx + V` of
-[Clamond and Dutykh (2018)](@cite:Clamond2018b)), laboratory momentum flux `S_lab`,
-bed velocity variance `bed_variance`, and the auxiliary `legacy_bed_term = B − c²`.
-For exact finite-depth Euler waves the variance equals `B − c_e²`, and the legacy
-term equals `⟨u_b²⟩` if and only if `c U = 0`. Truncated series can have a defect
-in these identities. The laboratory flux `S_lab` includes the current in either frame.
+[Clamond and Dutykh (2018)](@cite:Clamond2018b)), total physical laboratory momentum flux
+`S_lab` (restoring the hydrostatic thrust `ρ g d² / 2`, flat-surface tension `−σ`, and,
+when `frame = :excess`, the undisturbed background shear flux `ρ d [(U − Ω d / 2)² + (Ω d)² / 12]`),
+bed velocity variance `bed_variance`, undisturbed flat-bed squared speed
+`limiting_bed_mean_square = (U − Ω d)²`, and the auxiliary `legacy_bed_term = B − c²`.
+For exact finite-depth irrotational Euler waves `bed_variance` equals `B − c_e²` and
+`legacy_bed_term` equals `⟨u_b²⟩` if and only if `c U = 0`.
 
 ```jldoctest
 julia> using SteadyWaterWaves
@@ -576,16 +586,31 @@ function conformal_diagnostics(
 ) where {T<:AbstractFloat}
     inv = invariants(w; frame = frame, evaluation = evaluation)
     B = T(2) * w.bernoulli
-    E = inv.kinetic_energy === nothing ? nothing : (inv.kinetic_energy + inv.potential_energy)
+    ecap = hasproperty(inv, :capillary_energy) ? inv.capillary_energy : zero(T)
+    E = inv.kinetic_energy === nothing ? nothing : (inv.kinetic_energy + inv.potential_energy + ecap)
     c_g = (E === nothing || inv.wave_power === nothing || iszero(E)) ? nothing : (inv.wave_power / E)
     Sxx_CD = inv.radiation_stress === nothing ? nothing : (inv.radiation_stress + inv.potential_energy)
-    S_lab = (isinf(w.depth) || inv.radiation_stress === nothing) ? nothing :
-            (inv.radiation_stress +
-             (frame === :excess ? w.density*w.depth*w.eulerian_current^2 : zero(T)) +
-             (w.density * w.gravity / T(2)) * w.depth^2)
-    h_strip = w.representation isa ConformalRepresentation{T} ? w.representation.h : nothing
-    m_strip = w.representation isa ConformalRepresentation{T} ? w.representation.m : nothing
+    S_lab = if isinf(w.depth) || inv.radiation_stress === nothing
+        nothing
+    else
+        bg_flux = if frame === :excess
+            v_bar = w.eulerian_current - w.vorticity * w.depth / T(2)
+            w.density * w.depth * (v_bar^2 + (w.vorticity * w.depth)^2 / T(12))
+        else
+            zero(T)
+        end
+        inv.radiation_stress + bg_flux + (w.density * w.gravity / T(2)) * w.depth^2 - w.surface_tension
+    end
+    h_strip = w.representation isa ConformalRepresentation{T} ? w.representation.h :
+              w.representation isa CapillaryVorticityRepresentation{T} ? w.representation.h :
+              w.representation isa CrapperRepresentation{T} ? T(Inf) : nothing
+    m_strip = w.representation isa ConformalRepresentation{T} ? w.representation.m :
+              w.representation isa CapillaryVorticityRepresentation{T} ? w.representation.m :
+              w.representation isa CrapperRepresentation{T} ? w.representation.y0 : nothing
     sigma = isinf(w.depth) ? one(T) : w.stokes_speed / w.mean_fluid_speed
+    lim_bed_sq = isinf(w.depth) ?
+        (iszero(w.vorticity) ? w.eulerian_current^2 : nothing) :
+        (w.eulerian_current - w.vorticity * w.depth)^2
     return (
         c_e = w.mean_fluid_speed,
         c_s = w.stokes_speed,
@@ -609,7 +634,7 @@ function conformal_diagnostics(
         c_g = c_g,
         bed_velocity_mean_square = inv.bed_velocity_mean_square,
         bed_variance = w.bed_variance,
-        limiting_bed_mean_square = w.eulerian_current^2,
+        limiting_bed_mean_square = lim_bed_sq,
         legacy_bed_term = B - w.speed^2,
         sigma = sigma,
         strip_angle = h_strip,

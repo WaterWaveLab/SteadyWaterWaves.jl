@@ -3,7 +3,7 @@
 
 Choose a wave calculation from the measurements you have and the quantity you need to predict.
 
-The first two methods solve the nonlinear free-surface conditions for a periodic gravity wave. The next two approximate that same wave by a series. The series meet the free-surface conditions only to the retained order. The last model uses the result to predict instrument readings and particle motion. All assume two-dimensional, inviscid, incompressible and irrotational flow of constant density, constant surface pressure and no surface tension. The bed is flat or infinitely far below the surface. See [sec-models](@manual) and the [conventions](conventions.md).
+The first two methods solve the nonlinear free-surface conditions for a periodic gravity wave. The next two approximate that same wave by a series, meeting the free-surface conditions through the retained order. The fifth model maps any computed wave into the fluid. The remaining four models add surface tension and resonant Wilton ripples, constant linear shear vorticity with overhanging profiles and Kelvin cat's eyes, exact Gerstner and secular-free Clamond–Buldakov Lagrangian waves, and clean-room Fenton file interchange on the same still-water datum. See [sec-models](@manual) and the [conventions](conventions.md).
 
 [steady-conformal](@model)
 
@@ -26,3 +26,19 @@ For long waves check the height relative to depth and the elliptic parameter. Pr
 For a pressure transducer use `bulk_fields` at its physical position. For the passage relation of [Clamond2007a](@cite) use `J_m = ⟪J⟫` at fixed strip level. For a free marker use `particle_trajectory` and compare the displacement with `stokes_drift` over the same passage time. The tank bed in [Tutorial 4](tutorial-continuation-kinematics.md) illustrates why the sign depends on the current. See [sec-kinematics](@manual).
 
 After the [opening example](index.md), set `w = first_wave`. To follow the particle initially at the crest, take `T = stokes_drift(w).passage_period` and call `particle_trajectory(w, w.center, w.crest, collect(range(0.0, T; length=65)))`. The Fourier calculation keeps the marker on the surface. To check it with the conformal clock, solve `wc = solve(problem(w), ConformalSolver())` and repeat with the passage time of `wc`.
+
+[steady-capillary-wilton](@model)
+
+For short ripples and overhanging capillary waves, start with [Tutorial 5](tutorial-capillary-wilton.md) and the [capillary–gravity and Wilton guide](capillary-wilton.md). Use `crapper_wave` for exact zero-gravity profiles up to self-contact and `wilton_ripple` to separate the elevation and depression branches at `1:2` or higher resonance. See [sec-capillary-wilton](@manual).
+
+[steady-vorticity](@model)
+
+For waves on a linear shear current `U_bg(z) = U + Ω z`, work through [Tutorial 6](tutorial-vorticity.md) and the [constant-vorticity guide](vorticity.md). Call `vorticity_wave` with signed `direction` to reach overhanging branches and `stagnation_points` to locate interior centres and near-bed saddles. See [sec-vorticity](@manual).
+
+[steady-lagrangian](@model)
+
+For exact closed rotational orbits or secular-free drifting particle fields without Runge–Kutta stepping, work through [Tutorial 7](tutorial-lagrangian-fenton.md) and the [Lagrangian wave guide](lagrangian.md). Call `lagrangian_map(w, α, β; t)` directly at material labels. See [sec-lagrangian](@manual).
+
+[steady-fenton-io](@model)
+
+For legacy engineering `DATA.DAT` input decks and dimensionless Table 7-1 harmonic tables, read the [Fenton interchange guide](fenton-io.md) and run the round-trip checks in [Tutorial 7](tutorial-lagrangian-fenton.md). See [sec-fenton-io](@manual).

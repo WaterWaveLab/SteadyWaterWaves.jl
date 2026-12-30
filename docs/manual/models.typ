@@ -6,7 +6,7 @@
 
 A survey can give the distance between crests. A single gauge gives the time between them. Converting one measurement into the other requires a speed and a choice of current. Start with the data at hand and decide whether the calculation must resolve a sharp crest, estimate a long wave or predict the reading of a submerged instrument.
 
-The first two models solve the nonlinear free-surface conditions of @sec-formulation. The next two approximate the same wave by asymptotic series. The last takes any of the four solutions into the fluid.
+The first two models solve the nonlinear free-surface conditions of @sec-formulation. The next two approximate the same wave by asymptotic series, and the fifth takes any solution into the fluid. The remaining four models add capillary--gravity waves and Wilton ripples (@sec-capillary-wilton), constant-vorticity waves with overhangs and Kelvin cat's eyes (@sec-vorticity), exact Gerstner and secular-free Clamond--Buldakov Lagrangian waves (@sec-lagrangian), and clean-room Fenton file interchange (@sec-fenton-io).
 
 #models()
 
@@ -43,3 +43,23 @@ Consider a 3 m wave in a tank 10 m deep. A gauge records 10.095 s between succes
 The Fourier calculation gives a wavelength of about 95.559 m and a phase speed of about 9.466 m/s. Check their ratio against the gauge period. A pressure probe 5 m below still water under the crest reads a dynamic excess of about 14 141.9 Pa. For a bed particle give `stokes_drift` the Fourier streamline level $-1$. Its mean laboratory velocity is about $-0.03426$ m/s. The particle travels backwards while the crest moves forwards.
 
 #example("first")
+
+#pagebreak(weak: true)
+#model("steady-capillary-wilton")
+
+For exact zero-gravity profiles up to self-contact and bimodal resonant ripples, see @sec-capillary-wilton and @sec-tut-capillary-wilton.
+
+#pagebreak(weak: true)
+#model("steady-vorticity")
+
+For sheared overhanging waves and interior Kelvin cat's-eye eddies, see @sec-vorticity and @sec-tut-vorticity.
+
+#pagebreak(weak: true)
+#model("steady-lagrangian")
+
+For closed circular Gerstner orbits and secular-free Clamond--Buldakov material maps, see @sec-lagrangian and @sec-tut-lagrangian-fenton.
+
+#pagebreak(weak: true)
+#model("steady-fenton-io")
+
+For clean-room `DATA.DAT` and Table 7-1 harmonic round-trips, see @sec-fenton-io and @sec-tut-lagrangian-fenton.

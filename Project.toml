@@ -3,7 +3,7 @@
 name = "SteadyWaterWaves"
 uuid = "b7cfd742-2396-469f-947f-f2408c495fe4"
 authors = ["Dr. Denys Dutykh <contact@waterwavelab.org>"]
-version = "0.1.0"
+version = "0.2.0"
 license = "AGPL-3.0-only"
 
 [deps]
@@ -19,6 +19,7 @@ DoubleFloats = "1.12, 2"
 FFTW = "1"
 GenericFFT = "0.1.7"
 LinearAlgebra = "1.10"
+Test = "1.10"
 WaterWaveBase = "0.1"
 WaveContinuation = "0.1"
 julia = "1.10"
