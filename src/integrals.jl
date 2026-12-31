@@ -575,7 +575,7 @@ julia> w = ssgw(Inf, 0.2; nodes = 128);
 
 julia> cd = conformal_diagnostics(w);
 
-julia> round(cd.Sxx_CD - cd.S_xx - cd.V; digits = 12)
+julia> round(abs(cd.Sxx_CD - cd.S_xx - cd.V); digits = 12)
 0.0
 ```
 """
